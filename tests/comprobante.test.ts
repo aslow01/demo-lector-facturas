@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  claveDeLinea,
   claveDuplicado,
   comprobanteVacio,
   estadoDe,
@@ -52,6 +53,14 @@ describe("nombreTipo", () => {
   it("muestra 'Tipo N' para el resto y vacío si no hay dato", () => {
     expect(nombreTipo(201)).toBe("Tipo 201");
     expect(nombreTipo(null)).toBe("");
+  });
+});
+
+describe("claveDeLinea: la misma clave que claveDuplicado, para una línea del registro (que siempre trae todos los datos)", () => {
+  it("CUIT, tipo, punto de venta y número, con la misma forma que la clave de duplicado", () => {
+    const c = valido();
+    expect(claveDeLinea({ cuit: c.cuit, tipoCmp: 1, ptoVta: 3, nroCmp: 1245 })).toBe("30990000014|1|3|1245");
+    expect(claveDeLinea({ cuit: c.cuit, tipoCmp: 1, ptoVta: 3, nroCmp: 1245 })).toBe(claveDuplicado(c));
   });
 });
 

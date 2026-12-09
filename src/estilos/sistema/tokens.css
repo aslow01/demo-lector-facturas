@@ -1,0 +1,289 @@
+/* Tokens de diseño: dirección «Pie de rey» (docs/diseno-ui.md, sección 15.3). De día es un plano en papel: papel cálido, tinta negra, filetes finos y un único
+   campo azul cobalto (la medida). De noche es el cianotipo del mismo plano: papel azul de Prusia, tinta clara, y el campo medido en crema con la cifra en cobalto.
+   Lo que se toca (chapa, llave) es un objeto de papel claro, de día y de noche: `--obj-*` y la clase `.objeto` (base.css).
+   Prefijos: --c- color · --obj- color de objeto · --tx- textura · --t- tipografía · --e- espaciado · --r- radio · --b- borde · --s- sombra · --m- movimiento.
+
+   Cómo se escribe el modo (prueba de compilación de T6, sobre `dist`): los colores llevan `light-dark(claro, oscuro)` dentro de `:root`. Con `build.target: "es2022"` Vite
+   (lightningcss) los compila a un par de variables que cambian con `color-scheme`, y `color-scheme` sigue a la preferencia del dispositivo o, si la persona eligió, a
+   `data-modo` en <html> (más abajo). Un `color-scheme: light` puesto en un descendiente NO vuelve a resolver un token ya declarado en `:root`: por eso los objetos
+   no dependen de eso, sino de los `--obj-*` que `.objeto` reasigna (base.css). Lo que no es un color (las pilas de fondo de `--tx-pagina`) no admite `light-dark()`:
+   va en el formato de dos bloques (el claro en `:root` y el oscuro repetido para la preferencia del sistema y para `data-modo="oscuro"`).
+
+   Los valores de color se miden con `npm run contraste` (scripts/contraste.mjs): si se cambia uno, se vuelve a correr. El script lee este archivo: busca los `:root` (con
+   `light-dark()` o en dos bloques) y no mira `.objeto` ni los componentes.
+   Los nombres `--c-*` de la versión anterior que todavía se usan (en las pantallas o en los pares que mide `scripts/contraste.mjs`) se conservan como alias de los nuevos (15.3.4); los 11 que no usaba nada se borraron en T16. */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---------- Color: papel y tinta (claro · oscuro) ---------- */
+  --c-papel: light-dark(#f1ece1, #0a2550); /* fondo de página (con grano; de noche, además, cuadrícula y exposición) */
+  --c-papel-2: light-dark(#e7e0d1, #13366c); /* fila con el cursor encima, zonas, botón deshabilitado */
+  --c-hoja: light-dark(#fbf8f1, #0c2857); /* hojas lisas: fichas, tablas, formularios, diálogos (de noche casi no se separa del papel) */
+  --c-tinta: light-dark(#17140f, #edf3fa); /* texto principal, filetes fuertes, acción primaria */
+  --c-tinta-2: light-dark(#4b4539, #bfd1e6); /* texto secundario */
+  --c-tinta-3: light-dark(#675f50, #9ab5d3); /* rótulos, ejes, ayudas; marca de «mes» y de neutro */
+  --c-tinta-hover: light-dark(#36322c, #cdd6e2); /* botón primario con el cursor encima */
+  --c-tinta-borde: light-dark(#17140f, #6f8fb8); /* borde y sombra dura del botón primario (de noche es distinto del relleno: se lee como botón) */
+  --c-sobre-tinta: light-dark(#f1ece1, #0a2550); /* texto sobre tinta */
+  --c-control: light-dark(#857d6e, #7f9ec2); /* borde de campos, casillas y filtros (3:1) */
+  --c-filete: color-mix(in srgb, var(--c-tinta) 14%, transparent); /* separadores (decorativo: no se mide) */
+  --c-filete-medio: color-mix(in srgb, var(--c-tinta) 30%, transparent); /* contorno de fichas, reglas de sección (decorativo) */
+
+  /* ---------- Color: el campo pleno (la medida). Uno por pantalla; nunca es estado ---------- */
+  --c-pleno: light-dark(#1f3fd1, #f1ece1); /* de noche es papel expuesto (crema) */
+  --c-pleno-hover: light-dark(#1733b0, #e4dccb);
+  --c-pleno-borde: light-dark(#0f1f70, #a39a86); /* canto (sombra dura) del botón pleno (decorativo) */
+  --c-sobre-pleno: light-dark(#ffffff, #1f3fd1); /* cifra y texto sobre el pleno; de noche, cobalto sobre crema */
+  --c-sobre-pleno-2: light-dark(#e4e9fc, #3b4a86); /* rótulos de 12 px sobre el pleno */
+  --c-pleno-suave: light-dark(#dee3f8, #1a417d); /* fila elegida, campo recién editado */
+  --c-pleno-texto: light-dark(#1c39bf, #a9c7ff); /* enlaces, anillo de foco, sello «Datos ficticios» */
+  --c-pleno-trama: light-dark(rgb(255 255 255 / 0.12), rgb(31 63 209 / 0.15)); /* rejilla dentro del pleno (decorativa) */
+
+  /* ---------- Color: estados. Se dicen con forma + palabra + color, nunca con el color solo ---------- */
+  --c-crit: light-dark(#b02d18, #ff9e85); /* crítico: texto */
+  --c-crit-relleno: light-dark(#be3219, #d24027); /* crítico: relleno con texto blanco encima (zona roja, placa roja, insignia) */
+  --c-crit-marca: light-dark(#be3219, #e2543a); /* crítico: franja, precinto, rombo, borde de campo inválido. Nunca lleva texto encima */
+  --c-crit-fondo: light-dark(#f7ded6, #3a2240); /* crítico: fondo de etiqueta y de aviso */
+  --c-aten: light-dark(#855600, #f5c463); /* atención: texto */
+  --c-aten-relleno: light-dark(#a86f08, #e0a53a); /* atención: franja, trama, triángulo */
+  --c-aten-fondo: light-dark(#f5e5c2, #3a3324);
+  --c-ok: light-dark(#1d6842, #8be0b4); /* en orden: texto y marca (se usa poco: lo normal no se pinta) */
+  --c-ok-fondo: light-dark(#dceadf, #123f43);
+  --c-sobre-solido: #ffffff; /* texto sobre --c-crit-relleno */
+  --c-foco-oscuro: #ffffff; /* anillo de foco sobre el lateral, la barra inferior y la zona roja (nunca sobre el destino actual) */
+
+  /* ---------- Color: lateral y barra inferior ---------- */
+  --c-lat: light-dark(#17140f, #051735);
+  --c-lat-tx: light-dark(#eee8dc, #e6eef7);
+  --c-lat-tx-2: light-dark(#ada594, #95b0ce); /* secciones, autoría y destinos sin elegir */
+  --c-lat-borde: color-mix(in srgb, var(--c-lat-tx) 14%, transparent);
+  --c-lat-hover: color-mix(in srgb, var(--c-lat-tx) 8%, transparent);
+  --c-velo: light-dark(rgb(23 20 15 / 0.46), rgb(2 10 22 / 0.6)); /* detrás de los diálogos */
+
+  /* ---------- Color: los nombres de antes del rediseño, como alias (15.3.4) ---------- */
+  --c-escritorio: var(--c-papel);
+  --c-fondo: var(--c-papel);
+  --c-superficie: var(--c-hoja);
+  --c-superficie-2: var(--c-papel-2);
+  --c-ventana-barra: var(--c-papel);
+  --c-ventana-borde: var(--c-filete-medio);
+  --c-texto: var(--c-tinta);
+  --c-texto-2: var(--c-tinta-2);
+  --c-texto-3: var(--c-tinta-3);
+  --c-borde: var(--c-filete);
+  --c-borde-fuerte: var(--c-control);
+  --c-acento: var(--c-tinta);
+  --c-acento-hover: var(--c-tinta-hover);
+  --c-acento-texto: var(--c-sobre-tinta);
+  --c-acento-suave: var(--c-pleno-suave);
+  --c-enlace: var(--c-pleno-texto);
+  --c-foco: var(--c-pleno-texto);
+  --c-hoy: var(--c-tinta);
+  --c-critico-solido: var(--c-crit-relleno);
+  --c-sobre-solido-2: #ffffff;
+  --c-patente-banda: var(--obj-franja);
+  --c-lat-activo: var(--c-pleno);
+  --c-lat-activo-tx: var(--c-sobre-pleno);
+
+  /* Tonos de estado (t = texto, f = fondo, r = franja o marca). Los cinco grupos «de fondo» y, encima, los nombres de esta demo.
+     Lo mismo se vuelve a declarar en `.objeto` (base.css): un alias que lleva otro token adentro queda resuelto en `:root`. */
+  --c-ok-t: var(--c-ok);
+  --c-ok-f: var(--c-ok-fondo);
+  --c-ok-r: var(--c-ok);
+  --c-revisar-t: var(--c-aten);
+  --c-revisar-f: var(--c-aten-fondo);
+  --c-revisar-r: var(--c-aten-relleno);
+  --c-diferencia-t: var(--c-crit);
+  --c-diferencia-f: var(--c-crit-fondo);
+  --c-diferencia-r: var(--c-crit-marca);
+  --c-pendiente-t: var(--c-tinta); /* «quincena» en tinta: el azul ya no es un tono (DE4, 28/11/2026) */
+  --c-pendiente-f: var(--c-papel-2);
+  --c-pendiente-r: var(--c-tinta);
+  --c-neutro-t: var(--c-tinta-2);
+  --c-neutro-f: var(--c-papel-2);
+  --c-neutro-r: var(--c-tinta-3);
+  --c-critico-t: var(--c-diferencia-t);
+  --c-critico-f: var(--c-diferencia-f);
+  --c-critico-r: var(--c-diferencia-r);
+  --c-semana-t: var(--c-revisar-t);
+  --c-semana-f: var(--c-revisar-f);
+  --c-semana-r: var(--c-revisar-r);
+  --c-quincena-t: var(--c-pendiente-t);
+  --c-quincena-f: var(--c-pendiente-f);
+  --c-quincena-r: var(--c-pendiente-r);
+  --c-mes-t: var(--c-neutro-t);
+  --c-mes-f: var(--c-neutro-f);
+  --c-mes-r: var(--c-neutro-r);
+  --c-vigente-t: var(--c-ok-t);
+  --c-vigente-f: var(--c-ok-f);
+  --c-vigente-r: var(--c-ok-r);
+
+  /* ---------- Color: objetos (lo que se toca: chapa, llave, rótulo de cota). Son papel claro de día y de noche ---------- */
+  --obj-hoja: light-dark(#fbf8f1, #ede7da); /* de noche baja un punto para no encandilar */
+  --obj-papel: light-dark(#f1ece1, #e2daca);
+  --obj-papel-2: light-dark(#e7e0d1, #d9d0bd);
+  --obj-sombra: light-dark(rgb(23 20 15 / 0.22), rgb(0 0 0 / 0.28));
+  --obj-contorno: light-dark(#17140f, #ede7da); /* contorno de los objetos de cuerpo lleno (llave y chapa críticas): de noche, papel claro */
+  --obj-tinta: #17140f;
+  --obj-tinta-2: #4b4539;
+  --obj-tinta-3: #675f50;
+  --obj-control: #857d6e;
+  --obj-franja: #1f3fd1; /* franja cobalto de la chapa y de la llave; dentro de un objeto es «el pleno» */
+  --obj-sobre-franja: #ffffff;
+  --obj-pleno-suave: #dee3f8;
+  --obj-enlace: #1c39bf;
+  --obj-crit: #b02d18;
+  --obj-crit-relleno: #be3219;
+  --obj-crit-fondo: #f7ded6;
+  --obj-aten: #855600;
+  --obj-aten-relleno: #a86f08;
+  --obj-aten-fondo: #f5e5c2;
+  --obj-ok: #1d6842;
+  --obj-ok-fondo: #dceadf;
+
+  /* ---------- Texturas (SVG propios de src/estilos/texturas, de menos de 4 kB: la compilación los incrusta como `data:` y la CSP ya los permite; ningún pedido nuevo).
+     Solo `--tx-pagina` cambia con el modo y por eso se repite más abajo; `--tx-pleno` y `--tx-roja` valen igual en los dos. Sin `background-attachment: fixed`. ---------- */
+  --tx-pagina: url("./texturas/grano-claro.svg");
+  --tx-pagina-tam: 200px 200px;
+  --tx-pleno: url("./texturas/grano-claro.svg"), linear-gradient(var(--c-pleno-trama) 1px, transparent 1px), linear-gradient(90deg, var(--c-pleno-trama) 1px, transparent 1px);
+  --tx-roja: url("./texturas/grano-claro.svg"), repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.2) 0 2px, transparent 2px 9px);
+  --tx-registro: url("./texturas/registro.svg");
+
+  /* ---------- Tipografía (alojada en src/estilos/fuentes: la CSP solo permite 'self'). Cartel · texto · técnica ---------- */
+  --t-familia: "Schibsted Grotesk", "Schibsted Grotesk Ajustada", "Helvetica Neue", Arial, sans-serif;
+  --t-familia-titulo: "Bricolage Grotesque", "Bricolage Grotesque Ajustada", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --t-mono: "Red Hat Mono", "Red Hat Mono Ajustada", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --t-ancho-cifra: 75%; /* Bricolage condensada: cifras y veredicto */
+  --t-ancho-titulo: 78%; /* títulos */
+  --t-peso-cartel: 760; /* títulos */
+  --t-peso-cifra: 780;
+  --t-peso-fuerte: 650; /* títulos de ficha y grupos, en la letra de texto */
+  --t-peso-h2: var(--t-peso-fuerte);
+
+  --t-monumental: clamp(3.5rem, 38cqi, 7.5rem); /* la cifra de la mordaza; `cqi` es del contenedor donde se usa (la mordaza), no de la ventana. Interlínea 0,74 */
+  --t-monumental-ancho: clamp(3.5rem, 22cqi, 12.5rem); /* ídem, con la regla de 37,5 rem de ancho o más */
+  --t-veredicto: 3.75rem; /* el veredicto de Hoy; 2.875rem si ocupa dos renglones. Interlínea 0,86 */
+  --t-veredicto-2: 2.875rem;
+  --t-cifra-grande: 5.5rem; /* el número del sello de la zona roja; baja por contenedor hasta 2.75rem */
+  --t-cifra: 2rem; /* cifras de lectura fuera de la mordaza: 2.75rem desde 45 rem */
+  --t-h1: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+  --t-h2: 1.5rem; /* título de sección suelta, en cartel */
+  --t-h2-ficha: 1rem; /* título de ficha (Panel), en la letra de texto */
+  --t-h3: 1rem;
+  --t-cuerpo: 0.9375rem; /* 0.875rem desde 64 rem. Los campos de formulario por debajo de 64 rem siguen en 1rem (evita el zoom de iOS) */
+  --t-tabla: 0.8125rem;
+  --t-chico: 0.8125rem;
+  --t-rotulo: 0.75rem; /* mínimo absoluto de texto */
+  --t-patente-chica: 0.8125rem;
+  --t-patente-grande: 1.625rem;
+  --t-patente-llave: 1.75rem; /* 2.125rem desde 22,5 rem */
+
+  /* ---------- Espaciado (base 4 px) ---------- */
+  --e-1: 0.25rem;
+  --e-2: 0.5rem;
+  --e-3: 0.75rem;
+  --e-4: 1rem;
+  --e-5: 1.5rem;
+  --e-6: 2rem;
+  --e-7: 3rem;
+  --gutter: 1rem;
+  --ancho-max: 76rem;
+  --ancho-parte: 40rem;
+
+  /* ---------- Radios: el plano es de esquinas rectas. Lo redondo es solo de piezas físicas (globo, agujero, punto) ---------- */
+  --r-0: 0;
+  --r-1: 2px; /* controles */
+  --r-2: 2px;
+  --r-chapa: 3px;
+  --r-redondo: 999px;
+
+  /* ---------- Bordes ---------- */
+  --b-control: 1.5px; /* en pantallas de 1x el navegador lo dibuja de 1 px */
+  --b-fuerte: 1.5px; /* cabeza de ficha, botón */
+  --b-caja: 2px; /* caja de la regla, llave de Hoy, diálogo */
+
+  /* ---------- Sombras: filetes, no sombras. Solo lo que se levanta del papel */
+  --s-panel: none;
+  --s-dura: 0 2px 0; /* botones: el color lo pone el botón */
+  --s-pieza: 0 1px 0 var(--obj-sombra); /* objetos */
+  --s-flotante: 0 10px 18px -10px rgb(0 0 0 / 0.5), 0 2px 0 var(--c-filete-medio); /* menú, rótulo de cota, chapa con el cursor encima */
+  --s-ventana: 0 18px 30px -16px rgb(0 0 0 / 0.55); /* diálogo */
+
+  /* ---------- Alturas y anchos fijos ---------- */
+  --alto-barra-envio: 4.5rem;
+  --alto-tactil: 2.75rem; /* 44 px: mínimo de todo lo que se pulsa por debajo de 64 rem */
+  --alto-segmento: 3rem; /* 48 px: botones del checklist y del combustible */
+  --alto-control: 2.75rem; /* 36 px (2.25rem) desde 64 rem */
+  --alto-lamina: 3.5rem; /* barra de escritorio */
+  --alto-barra: 3.375rem; /* barra superior por debajo de 64 rem */
+  --alto-pestanas: 3.875rem; /* barra inferior */
+  --ancho-lateral: 14.75rem;
+
+  /* ---------- Movimiento ---------- */
+  --m-rapido: 90ms; /* clic */
+  --m-medio: 160ms; /* cursor encima y foco */
+  --m-lento: 320ms; /* diálogo y disclosure */
+  --m-largo: 640ms; /* mordaza */
+  --m-curva: cubic-bezier(0.16, 0.9, 0.12, 1); /* «tope»: arranca rápido y frena contra el tope. La curva de la casa */
+  --m-curva-resorte: cubic-bezier(0.34, 1.5, 0.6, 1); /* encaje con rebote corto */
+  --m-curva-carro: cubic-bezier(0.65, 0, 0.35, 1); /* va y vuelve */
+}
+
+/* El modo sigue al dispositivo, salvo que la persona elija uno: `main.ts` pone `data-modo="claro"` o `"oscuro"` en <html> («Automático» es la ausencia del atributo). */
+:root[data-modo="claro"] {
+  color-scheme: light;
+}
+:root[data-modo="oscuro"] {
+  color-scheme: dark;
+}
+
+@media (min-width: 22.5rem) {
+  :root {
+    --t-patente-llave: 2.125rem;
+  }
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --gutter: 1.5rem;
+  }
+}
+
+@media (min-width: 45rem) {
+  :root {
+    --t-cifra: 2.75rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --t-cuerpo: 0.875rem;
+    --alto-control: 2.25rem;
+  }
+}
+
+@media (min-width: 68.75rem) {
+  :root {
+    --gutter: 2rem;
+  }
+}
+
+/* Textura de la página de noche (formato de dos bloques: una pila de fondos no es un color y no admite `light-dark()`): grano de la emulsión, la exposición despareja
+   del pincel y la cuadrícula del plano (líneas de 1 px cada 48 px, tinta al 7 %, y cada 12 px, al 2,8 %). Solo en la página: las hojas son lisas y tapan todo esto. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-modo="claro"]) {
+    --tx-pagina:
+      url("./texturas/grano-oscuro.svg"), url("./texturas/exposicion.svg"), linear-gradient(rgb(237 243 250 / 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(237 243 250 / 0.07) 1px, transparent 1px), linear-gradient(rgb(237 243 250 / 0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(237 243 250 / 0.028) 1px, transparent 1px);
+    --tx-pagina-tam: 200px 200px, 720px 720px, 48px 48px, 48px 48px, 12px 12px, 12px 12px;
+  }
+}
+:root[data-modo="oscuro"] {
+  --tx-pagina:
+    url("./texturas/grano-oscuro.svg"), url("./texturas/exposicion.svg"), linear-gradient(rgb(237 243 250 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(237 243 250 / 0.07) 1px, transparent 1px), linear-gradient(rgb(237 243 250 / 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(237 243 250 / 0.028) 1px, transparent 1px);
+  --tx-pagina-tam: 200px 200px, 720px 720px, 48px 48px, 48px 48px, 12px 12px, 12px 12px;
+}

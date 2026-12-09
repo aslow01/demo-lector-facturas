@@ -1,0 +1,1179 @@
+/* Marco de «Pie de rey» (la especificación de la interfaz, 14.4, T10): el lateral de tinta con regla graduada y contadores, la barra de lámina, la barra superior e inferior del celular, la hoja «Más»,
+   «Apariencia», el aviso global y el efímero, y el encabezado de cada lámina. Absorbe `encabezado.css`, `pie.css` y `ventanas.css` (los tres se borraron).
+   Es el marco de la flota (su 15.4) con las clases de esta demo (14.13: ninguna se renombra). Todo sale de los tokens del sistema: acá no hay colores ni medidas sueltas,
+   ni `prefers-color-scheme` (14.2, regla 11), ni atributo `style`. Un solo corte: 64 rem. Desde ahí, lateral y barra de lámina; por debajo, barra superior, renglón de lámina y barra inferior.
+
+   Dos decisiones de maquetación que la especificación no fijaba:
+   - `header.marco-cabeza` va en `display: contents`: la barra del celular (`position: sticky`) y la barra de lámina (de escritorio, `position: sticky` dentro de la grilla del marco) se pegan
+     al arriba de la página, no al alto de su `header`. El `header` conserva su función de banner para la tecnología de apoyo.
+   - En el celular el «renglón de lámina» (código con el nombre del módulo, y fecha de referencia) es la misma `.barra-lamina` del escritorio, en el flujo debajo de la barra superior y sin
+     pegarse. Así la fecha (que `marco.ts` escribe una sola vez, en `#fecha-texto`) llega sin tocar el código. El `.renglon-lamina` que trae cada lámina queda sin mostrar: repetiría el código. */
+
+/* ---------- Página: lugar que dejan las barras fijas ---------- */
+html {
+  scroll-padding-top: calc(var(--alto-barra) + 0.75rem);
+  scroll-padding-bottom: calc(var(--alto-pestanas) + env(safe-area-inset-bottom, 0px) + var(--e-4));
+}
+@media (min-width: 64rem) {
+  html {
+    scroll-padding-top: calc(var(--alto-lamina) + 0.75rem);
+    scroll-padding-bottom: var(--e-4);
+  }
+}
+/* Con un diálogo modal abierto el fondo no se desplaza. */
+html:has(dialog[open]:modal) {
+  overflow: hidden;
+}
+
+/* ---------- Marco ---------- */
+.marco {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.marco-cabeza {
+  display: contents;
+}
+.marco-contenido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .marco {
+    display: grid;
+    grid-template-columns: var(--ancho-lateral) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .lateral {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .barra-lamina {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .marco-contenido {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+/* Contenido: pegado a la izquierda, con el medianil del sistema. Abajo deja lugar a la barra inferior fija. */
+main {
+  display: block;
+  flex: 1;
+  width: 100%;
+  max-width: var(--ancho-max);
+  padding: var(--e-3) var(--gutter) calc(var(--alto-pestanas) + env(safe-area-inset-bottom, 0px) + var(--e-6));
+}
+@media (min-width: 64rem) {
+  main {
+    padding-block: var(--e-5) var(--e-7);
+  }
+}
+
+/* ---------- Íconos del marco ---------- */
+.icono-marca {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.marca {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-width: 0;
+}
+.marca-nombre {
+  font-family: var(--t-familia-titulo);
+  font-stretch: var(--t-ancho-titulo);
+  font-size: 1.125rem;
+  font-weight: var(--t-peso-cartel);
+  line-height: 1;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+
+/* ---------- Sello «Datos ficticios» ----------
+   Doble borde, como un sello de goma: 1,5 px y, a 2 px de distancia, un filete de 1 px; girado -1,5°. El rombo es la forma del aviso (el color no va solo). */
+.etiqueta-demo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  /* Con el texto al 200 % el sello no pasa del ancho de su renglón: parte el texto en lugar de ensanchar la página (WCAG 1.4.4 y 1.4.10). */
+  max-width: 100%;
+  gap: 0.375rem;
+  min-height: 1.625rem;
+  padding: 0 0.5rem;
+  border: 1.5px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  color: var(--c-pleno-texto);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-1.5deg);
+}
+.etiqueta-demo::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+@media (max-width: 23.74rem) {
+  .etiqueta-demo {
+    gap: 0.25rem;
+    padding: 0 0.375rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* ---------- Barra superior del celular y la tableta (menos de 64 rem) ----------
+   54 px como mínimo; opaca y sin desenfoque (14.2, regla 14). Si con el texto agrandado no entran la marca y el sello, el que sobra baja a otro renglón (WCAG 1.4.4). */
+.barra-movil {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-1) var(--e-2);
+  min-height: calc(var(--alto-barra) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
+  background: var(--c-papel);
+  border-bottom: 1px solid var(--c-filete-medio);
+}
+/* Lo que cede cuando falta ancho, en orden: el nombre del producto baja a 1 rem (T17: la barra del celular tiene que decir qué es; antes quedaba solo el ícono); el sello aprieta su espaciado;
+   por debajo de 22,5 rem el sello baja al renglón de lámina y el nombre tiene todo el ancho. Con el texto agrandado, el que sobra baja a otro renglón (`flex-wrap`). */
+@media (max-width: 29.99rem) {
+  .barra-movil .marca-nombre {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 23.74rem) {
+  .barra-movil {
+    padding-inline: var(--e-3);
+  }
+}
+@media (max-width: 22.49rem) {
+  .barra-movil .etiqueta-demo {
+    display: none;
+  }
+}
+/* Con poca altura (zoom grande) la barra deja de estar pegada: ocuparía media pantalla. */
+@media (max-height: 30rem) {
+  .barra-movil {
+    position: static;
+  }
+}
+/* Desde 64 rem la navegación es el lateral y la barra de lámina. */
+@media (min-width: 64rem) {
+  .barra-movil {
+    display: none;
+  }
+}
+
+/* ---------- Barra de lámina ----------
+   Escritorio: 56 px, fija arriba de la columna del contenido, `--c-papel` al 92 % con desenfoque de 6 px (la única pieza con desenfoque), filete inferior. Izquierda, el código con
+   el nombre del módulo (fuera del `h1`); derecha, el sello y la fecha de referencia. Celular: el renglón de lámina, en el flujo (ver arriba), sin sello. */
+.barra-lamina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-3);
+  padding: var(--e-3) var(--gutter) 0;
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+}
+.lamina-codigo {
+  margin-right: auto;
+  color: var(--c-tinta-3);
+  /* El código no se parte mientras entre: con el texto al 200 % el renglón baja la fecha a otra línea en lugar de ensanchar la página y, si ni solo entra («FA-00 · Cómo funciona» a 320 px), se
+     parte entre palabras. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lamina-referencia {
+  margin-left: auto;
+  color: var(--c-tinta-2);
+  text-align: right;
+}
+.barra-lamina .etiqueta-demo {
+  display: none;
+}
+/* Celular (menos de 30 rem): sin separación de letras el código y la fecha («Fecha del ejemplo: 12/11/2026») entran en un solo renglón a 360 px. Con una sola fila el recorte 1 del presupuesto
+   vertical de 14.4.4 se cumple (T16, ronda 1). Si no entran (texto agrandado), la fecha baja a otro renglón como antes. */
+@media (max-width: 29.99rem) {
+  .barra-lamina {
+    letter-spacing: 0;
+  }
+}
+/* El caso de 320 px: el sello baja al renglón de lámina y la fecha no se muestra. */
+@media (max-width: 22.49rem) {
+  .barra-lamina .etiqueta-demo {
+    display: inline-flex;
+    margin-right: 3px;
+  }
+  .barra-lamina .lamina-referencia {
+    display: none;
+  }
+}
+@media (min-width: 64rem) {
+  .barra-lamina {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    min-height: var(--alto-lamina);
+    /* Alineada con el contenido: el mismo medianil a la izquierda y el mismo ancho máximo a la derecha. */
+    padding: var(--e-2) max(var(--gutter), calc(100% - var(--ancho-max) + var(--gutter))) var(--e-2) var(--gutter);
+    background: color-mix(in srgb, var(--c-papel) 92%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--c-filete-medio);
+  }
+  .barra-lamina .etiqueta-demo {
+    display: inline-flex;
+    margin-right: var(--e-3);
+  }
+  .barra-lamina .lamina-referencia {
+    display: block;
+    margin-left: 0;
+  }
+}
+/* Con poca altura (zoom grande) la barra de escritorio deja de estar pegada. */
+@media (min-width: 64rem) and (max-height: 30rem) {
+  .barra-lamina {
+    position: static;
+  }
+}
+
+/* ---------- Lateral de tinta (desde 64 rem) ----------
+   Tinta de día y Prusia profundo de noche. Una sola lista de módulos, rótulos de sección y, abajo, lo que no es un módulo. El destino de la lámina actual es el campo pleno y sobresale
+   del lateral sobre la página, como la mordaza de un calibre. */
+.lateral {
+  /* Cuánto sale el destino actual del lateral sobre la página: nunca más de lo que deja libre el medianil (queda un filete de aire de 10 px). */
+  --sobresale: min(1.375rem, var(--gutter) - 0.625rem);
+  display: none;
+  flex-direction: column;
+  gap: var(--e-2);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  align-self: start;
+  height: 100dvh;
+  /* La caja es más ancha que la columna: la franja de más (`--sobresale`) es transparente y deja lugar a que la lámina actual salga sobre la página sin que el desplazamiento propio la recorte. */
+  width: calc(var(--ancho-lateral) + var(--sobresale));
+  margin-right: calc(-1 * var(--sobresale));
+  padding: var(--e-4) calc(var(--e-3) + var(--sobresale)) var(--e-4) var(--e-3);
+  /* Por si el contenido no entra (texto agrandado, ventana baja): el lateral se desplaza por dentro. */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-lat-tx-2) transparent;
+  /* Fondo de tinta hasta el canto de la columna (corte seco) y, encima, la regla graduada: marca cada 8 px, mayor cada 40. Decorativa. */
+  background:
+    repeating-linear-gradient(to bottom, var(--c-lat-borde) 0 1px, transparent 1px 40px) right var(--sobresale) top 0 / 9px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--c-lat-borde) 0 1px, transparent 1px 8px) right var(--sobresale) top 0 / 4px 100% no-repeat,
+    linear-gradient(to right, var(--c-lat) calc(100% - var(--sobresale)), transparent calc(100% - var(--sobresale)));
+  color: var(--c-lat-tx);
+  /* Sobre la tinta el anillo de foco cobalto no llega a 3:1: es el blanco. */
+  --c-foco: var(--c-foco-oscuro);
+  /* Los colores de los renglones, en propiedades propias para que la hoja «Más» (sobre papel) los reutilice. */
+  --li-tx: var(--c-lat-tx);
+  --li-hover: var(--c-lat-hover);
+}
+@media (min-width: 64rem) {
+  .lateral {
+    display: flex;
+  }
+}
+.lateral-marca {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 0.375rem 0.75rem;
+  color: var(--c-lat-tx);
+}
+.lateral-marca .icono-marca {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+.lateral-marca .marca-nombre {
+  font-size: 1.25rem;
+  white-space: normal;
+}
+
+.lateral-nav {
+  display: grid;
+  gap: 2px;
+}
+.lateral-rotulo {
+  margin: var(--e-3) 0.5rem 0.125rem;
+  color: var(--c-lat-tx-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* Destino, botón del pie y enlace «Volver al portafolio»: la misma pieza. */
+.lateral-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: 0.375rem 0.625rem 0.375rem 0.75rem;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--li-tx);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lateral-item .icono {
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+/* Cursor encima: fondo y una marca de 3 px a la izquierda. */
+.lateral-item::before {
+  content: "";
+  position: absolute;
+  inset: 0.4375rem auto 0.4375rem 0;
+  width: 3px;
+  background: var(--li-tx);
+  opacity: 0;
+}
+@media (hover: hover) {
+  .lateral-item:hover {
+    background: var(--li-hover);
+    text-decoration: none;
+  }
+  .lateral-item:hover::before {
+    opacity: 1;
+  }
+}
+.lateral-item:active {
+  background: color-mix(in srgb, var(--li-tx) 14%, transparent);
+}
+.lateral-item:focus-visible,
+.apariencia > summary:focus-visible {
+  outline-offset: -3px;
+}
+
+/* La lámina actual: el campo pleno, que sale del lateral sobre la página. */
+.lateral-item[aria-current="page"] {
+  z-index: 1;
+  width: calc(100% + var(--e-3) + var(--sobresale));
+  margin-right: calc(-1 * (var(--e-3) + var(--sobresale)));
+  padding-right: calc(var(--sobresale) + 0.625rem);
+  border-radius: 0;
+  background: var(--c-pleno);
+  color: var(--c-sobre-pleno);
+  font-weight: 650;
+}
+.lateral-item[aria-current="page"]::before {
+  background: var(--c-sobre-pleno);
+  opacity: 1;
+}
+/* Con el foco sobre el actual: el anillo es el del texto sobre el pleno (el blanco daría 1,18:1 contra el crema de noche). */
+.lateral-item[aria-current="page"]:focus-visible {
+  outline-color: var(--c-sobre-pleno);
+}
+
+/* Contador: una caja cuadrada, siempre en tinta (el único rojo de la pantalla es el de la regla). En cero se ve igual. El número va `aria-hidden`: el nombre accesible del enlace lo dice entero. */
+.contador {
+  min-width: 1.375rem;
+  margin-left: auto;
+  padding: 0.125rem 0.3125rem;
+  border: 1px solid var(--c-lat-tx-2);
+  color: var(--c-lat-tx);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+[aria-current="page"] > .contador {
+  border-color: var(--c-sobre-pleno);
+  color: var(--c-sobre-pleno);
+}
+
+/* Pie: separado por un filete. */
+.lateral-pie {
+  display: grid;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--c-lat-borde);
+}
+/* Texto fijo de autoría: 12 px, a 5:1 o más contra el lateral. */
+.lateral-autoria {
+  margin: var(--e-3) 0.5rem 0;
+  color: var(--c-lat-tx-2);
+  font-size: var(--t-rotulo);
+  line-height: 1.45;
+}
+
+/* «Reiniciar los datos» en su segundo paso («Confirmar: borrar los datos cargados»): contorno y un precinto a la izquierda. No depende del color. */
+.lateral-item[data-confirmando] {
+  padding-left: 1.25rem;
+  border: var(--b-control) solid var(--li-tx);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.lateral-item[data-confirmando]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background-image: repeating-linear-gradient(-45deg, var(--c-crit-marca) 0 1.5px, transparent 1.5px 5px);
+  pointer-events: none;
+}
+
+/* ---------- Apariencia ----------
+   En el lateral, un `details` (resumen de 36 px) con el tema y «Sin animaciones». En la hoja «Más» es el mismo control, abierto y a 44 px. */
+.apariencia > summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: var(--alto-control);
+  padding: 0.375rem 0.625rem 0.375rem 0.75rem;
+  border-radius: var(--r-1);
+  color: var(--li-tx);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+}
+.apariencia > summary::-webkit-details-marker {
+  display: none;
+}
+.apariencia > summary .icono {
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+/* La flecha que gira al abrir: dibujada, decorativa. */
+.apariencia > summary::after {
+  content: "";
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--m-medio) var(--m-curva);
+}
+.apariencia[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+@media (hover: hover) {
+  .apariencia > summary:hover {
+    background: var(--c-lat-hover);
+  }
+}
+.apariencia[open] {
+  padding-bottom: var(--e-2);
+}
+.apariencia > :not(summary) {
+  margin-inline: 0.625rem;
+}
+.apariencia .segmentado {
+  margin-top: var(--e-2);
+}
+.apariencia .boton {
+  margin-top: var(--e-2);
+  width: calc(100% - 1.25rem);
+  justify-content: flex-start;
+}
+
+/* Tema: tres radios nativos dibujados como segmentos. El radio cubre toda la caja (se hace clic en ella y el lector lo anuncia) sin dibujarse. */
+.segmentado {
+  --seg-fondo: var(--c-hoja);
+  --seg-texto: var(--c-tinta-2);
+  --seg-borde: var(--c-control);
+  --seg-leyenda: var(--c-tinta-2);
+  --seg-on-fondo: var(--c-pleno);
+  --seg-on-texto: var(--c-sobre-pleno);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+  max-width: 30rem;
+}
+.apariencia .segmentado {
+  --seg-fondo: transparent;
+  --seg-texto: var(--c-lat-tx);
+  --seg-borde: var(--c-lat-tx-2);
+  --seg-leyenda: var(--c-lat-tx-2);
+  --seg-on-fondo: var(--c-lat-tx);
+  --seg-on-texto: var(--c-lat);
+}
+.segmentado legend {
+  grid-column: 1 / -1;
+  margin-bottom: var(--e-1);
+  color: var(--seg-leyenda);
+  font-size: var(--t-chico);
+  font-weight: 600;
+}
+.segmentado label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--alto-control);
+  padding-inline: var(--e-2);
+  background: var(--seg-fondo);
+  border: var(--b-control) solid var(--seg-borde);
+  border-radius: var(--r-1);
+  color: var(--seg-texto);
+  font-size: var(--t-chico);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.segmentado input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segmentado label:has(input:focus-visible) {
+  outline: 3px solid var(--c-foco);
+  outline-offset: 2px;
+}
+/* El elegido: relleno y una marca cuadrada antes de la palabra (el estado no depende del color). */
+.segmentado label:has(input:checked),
+.segmentado label:has(input:checked):hover {
+  background: var(--seg-on-fondo);
+  border-color: var(--seg-on-fondo);
+  color: var(--seg-on-texto);
+}
+.segmentado label:has(input:checked)::before {
+  content: "";
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  background: currentColor;
+}
+@media (hover: hover) {
+  .segmentado label:hover {
+    border-color: var(--seg-texto);
+  }
+}
+
+/* «Sin animaciones»: una marca cuadrada antes del texto (vacía sin apretar, llena apretado), como en la flota. El ícono del sprite no se dibuja acá. */
+.boton[data-mov] .icono {
+  display: none;
+}
+.boton[data-mov]::before {
+  content: "";
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: var(--b-control) solid currentColor;
+}
+.boton[data-mov][aria-pressed="true"] {
+  --_fondo: var(--c-tinta);
+  --_texto: var(--c-sobre-tinta);
+  --_borde: var(--c-tinta-borde);
+  --_hover: var(--c-tinta-hover);
+}
+.boton[data-mov][aria-pressed="true"]::before {
+  background: currentColor;
+}
+/* Sobre la tinta del lateral: contorno claro, sin sombra; apretado, relleno claro. */
+.lateral .boton[data-mov] {
+  --_fondo: transparent;
+  --_texto: var(--c-lat-tx);
+  --_borde: var(--c-lat-tx-2);
+  --_hover: var(--c-lat-hover);
+  --_sombra: 0px;
+}
+.lateral .boton[data-mov][aria-pressed="true"] {
+  --_fondo: var(--c-lat-tx);
+  --_texto: var(--c-lat);
+  --_borde: var(--c-lat-tx);
+  --_hover: var(--c-lat-tx);
+}
+
+/* ---------- Barra inferior del celular y la tableta (menos de 64 rem) ----------
+   Cinco columnas iguales: Carga, Cruce, Planilla, Pagos y «Más». 62 px más el área segura. Con el texto agrandado el nombre puede ir en dos renglones y la barra crece. */
+.barra-inferior {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--c-lat);
+  border-top: 2px solid var(--c-tinta);
+  color: var(--c-lat-tx-2);
+  /* Sobre lo oscuro el anillo de foco es el blanco. */
+  --c-foco: var(--c-foco-oscuro);
+}
+@media (min-width: 64rem) {
+  .barra-inferior {
+    display: none;
+  }
+}
+.barra-inferior-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-1);
+  min-width: 0;
+  min-height: var(--alto-pestanas);
+  margin: 0;
+  padding: var(--e-1) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--c-lat-tx-2);
+  font-family: var(--t-familia-titulo);
+  font-stretch: var(--t-ancho-titulo);
+  font-size: var(--t-rotulo);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.barra-inferior-item .icono {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.barra-inferior-texto {
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.barra-inferior-item:focus-visible {
+  outline-offset: -3px;
+}
+.barra-inferior-item:active {
+  background: color-mix(in srgb, var(--c-lat-tx) 14%, transparent);
+}
+.barra-inferior-item[aria-current] {
+  color: var(--c-lat-tx);
+}
+/* La pantalla actual: el campo pleno, columna entera. «Más» queda marcado solo cuando la lámina es Cómo funciona. */
+.barra-inferior-item[aria-current="page"] {
+  background: var(--c-pleno);
+  color: var(--c-sobre-pleno);
+}
+.barra-inferior-item[aria-current="page"]:focus-visible {
+  outline-color: var(--c-sobre-pleno);
+}
+@media (hover: hover) {
+  .barra-inferior-item:hover:not([aria-current="page"]) {
+    background: var(--c-lat-hover);
+    color: var(--c-lat-tx);
+  }
+}
+/* Contador: arriba a la derecha del ícono, cuadrado y en tinta, como en el lateral. Va en su propia franja de arriba (el ícono baja 0,25 rem) y arranca en el eje del ícono: no lo tapa ni siquiera con
+   tres cifras («300»), que a 320 px siguen dentro de su columna de 64 px. */
+.barra-inferior-item {
+  padding-top: 1.1875rem;
+}
+.barra-inferior-item .contador {
+  position: absolute;
+  top: 0.1875rem;
+  left: calc(50% + 0.125rem);
+  min-width: 1rem;
+  margin: 0;
+  padding: 0.0625rem 0.1875rem;
+  background: var(--c-lat);
+  font-stretch: 100%;
+  line-height: 1;
+}
+.barra-inferior-item[aria-current="page"] .contador {
+  background: var(--c-pleno);
+  border-color: var(--c-sobre-pleno-2);
+}
+
+/* ---------- Hoja «Más» ----------
+   Hoja inferior modal con lo que no es un destino de la barra. Es autónoma (no depende del cajón): a todo el ancho en el celular, centrada y de 40 rem en la tableta. */
+dialog.hoja-mas {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 40rem;
+  max-height: 92%;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  background: var(--c-hoja);
+  border: 0;
+  border-top: var(--b-caja) solid var(--c-tinta);
+  border-radius: 0;
+  box-shadow: var(--s-ventana);
+  color: var(--c-tinta);
+}
+dialog.hoja-mas[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.hoja-mas::backdrop {
+  background: var(--c-velo);
+}
+.hoja-mas .cajon-cabeza {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  min-height: 3.5rem;
+  padding: 0 var(--e-2) 0 var(--e-4);
+  background: var(--c-papel);
+  border-bottom: var(--b-fuerte) solid var(--c-tinta);
+}
+.hoja-mas .cajon-cabeza h2 {
+  min-width: 0;
+  font-family: var(--t-familia-titulo);
+  font-stretch: var(--t-ancho-titulo);
+  font-size: 1.375rem;
+  font-weight: var(--t-peso-cartel);
+  line-height: 1.1;
+}
+.hoja-mas .cajon-cuerpo {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--e-4) calc(var(--e-4) + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Botón de cierre y demás botones de ícono: 44 × 44 px. */
+.boton-icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--alto-tactil);
+  height: var(--alto-tactil);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--c-tinta);
+  cursor: pointer;
+}
+.boton-icono .icono {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+@media (hover: hover) {
+  .boton-icono:hover {
+    background: var(--c-papel-2);
+  }
+}
+.boton-icono:active .icono {
+  translate: 0 1px;
+}
+/* Los renglones de la hoja son la misma pieza que los del lateral, pero sobre papel y a 44 px. */
+.hoja-mas {
+  --li-tx: var(--c-tinta);
+  --li-hover: var(--c-papel-2);
+}
+.hoja-mas .lateral-item {
+  min-height: var(--alto-tactil);
+  padding-left: var(--e-3);
+  border-bottom: 1px solid var(--c-filete);
+  border-radius: 0;
+  font-weight: 600;
+}
+.hoja-mas .lateral-item[data-confirmando] {
+  border-bottom: var(--b-control) solid var(--li-tx);
+}
+/* La lámina actual, en la hoja: sin el campo pleno que sobresale (acá no hay lateral); un fondo suave y una barra de 4 px a la izquierda. */
+.hoja-mas .lateral-item[aria-current="page"] {
+  width: 100%;
+  margin-right: 0;
+  padding-right: var(--e-3);
+  background: var(--c-pleno-suave);
+  box-shadow: inset 4px 0 0 var(--c-pleno);
+  color: var(--c-tinta);
+}
+.hoja-mas .lateral-item[aria-current="page"]::before {
+  display: none;
+}
+.hoja-mas .segmentado {
+  --seg-leyenda: var(--c-tinta-2);
+  max-width: none;
+}
+.hoja-mas .boton[data-mov] {
+  justify-self: start;
+  min-height: var(--alto-tactil);
+}
+.hoja-mas .lateral-autoria {
+  margin: var(--e-2) 0 0;
+  color: var(--c-tinta-2);
+  font-size: var(--t-chico);
+}
+
+/* ---------- Avisos ----------
+   El aviso efímero (`role="status"`, uno para toda la página; su aspecto es de `componentes.css`): sobre la barra inferior en el celular y arriba a la derecha en el escritorio. Vacío no
+   ocupa lugar y sigue en el árbol para anunciar. El aviso global (uno por pantalla como máximo, debajo de la barra): fallo al descargar pdf.js o el trabajador del QR. */
+.aviso-efimero {
+  position: fixed;
+  inset: auto var(--gutter) calc(var(--alto-pestanas) + env(safe-area-inset-bottom, 0px) + var(--e-3));
+  z-index: 70;
+}
+@media (min-width: 64rem) {
+  /* Abajo a la derecha, no arriba (T17: arriba tapaba «Exportar CSV» y «Cargar otro lote», las acciones del encabezado de cada lámina). */
+  .aviso-efimero {
+    inset: auto var(--gutter) var(--e-4) auto;
+    max-width: 26rem;
+  }
+}
+.aviso-global {
+  display: none;
+}
+.aviso-global:not(:empty) {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-3);
+  max-width: calc(var(--ancho-max) - 2 * var(--gutter));
+  margin: var(--e-3) var(--gutter) 0;
+  padding: 0.75rem 0.875rem;
+  background: var(--c-aten-fondo);
+  border: var(--b-control) solid var(--c-aten);
+  color: var(--c-tinta);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+/* La forma del aviso (triángulo): el color nunca va solo. */
+.aviso-global:not(:empty)::before {
+  content: "";
+  flex: none;
+  width: 1.125rem;
+  height: 1rem;
+  margin-top: 0.25rem;
+  background: var(--c-aten-relleno);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* ---------- Lámina: encabezado ----------
+   El `renglon-lamina` que trae cada lámina no se muestra: el código y la fecha los da la barra de lámina (ver arriba). */
+.renglon-lamina {
+  display: none;
+}
+/* Bloque, no flex ni grilla: una barra de herramientas que baja a columna con `flex-wrap` (la de la planilla) se parte en columnas dentro de un flex o una grilla. Entre piezas, el espacio va
+   en el margen de la que sigue; la cabecera, que es siempre la primera visible, no lo lleva. */
+.lamina {
+  min-width: 0;
+}
+.lamina > * + * {
+  margin-top: var(--e-4);
+}
+@media (min-width: 40rem) {
+  .lamina > * + * {
+    margin-top: var(--e-5);
+  }
+}
+.lamina > .lamina-cabeza {
+  margin-top: 0;
+}
+.lamina-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--e-3) var(--e-4);
+}
+.lamina-cabeza h1 {
+  min-width: 0;
+}
+/* Los títulos de las fichas y los pasos de la guía se parten donde haga falta antes de ensanchar la página (texto al 200 % en 320 px, 1.4.4). Con el texto normal no cambia nada: solo corta lo que no entra. */
+.lamina :is(h2, h3, .guia-paso) {
+  overflow-wrap: anywhere;
+}
+.lamina-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+/* Por debajo de 64 rem la cabecera no lleva botones de ícono solos (14.4.4): en Cruce «Exportar CSV» vive en la cabecera de la mesa y «Cargar otro lote» no se repite (Carga está en la barra
+   inferior). Lo demás (Pagos: «Ver un ejemplo de pagos») queda con su texto, debajo del título. */
+@media (max-width: 63.99rem) {
+  .lamina[data-vista="cruce"] .lamina-acciones {
+    display: none;
+  }
+  .lamina-acciones {
+    width: 100%;
+  }
+}
+/* Dos versiones del mismo texto (14.14.2, T1): la completa y, por debajo de 30 rem, la corta. La que no se ve sale del árbol de accesibilidad (`display: none`), así se lee una sola. Solo Cruce las trae. */
+.que-hace-linea .texto-corto {
+  display: none;
+}
+@media (max-width: 29.99rem) {
+  .que-hace-linea .texto-completo {
+    display: none;
+  }
+  .que-hace-linea .texto-corto {
+    display: inline;
+  }
+}
+.lamina > .que-hace-linea {
+  max-width: 46rem;
+  margin-top: var(--e-2);
+  color: var(--c-tinta-2);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ---------- Ficha (las `.ventana` de hoy, sin plegar; 14.5.10) ----------
+   Hoja, contorno de 1 px, cabeza de 1,5 px en tinta, esquinas rectas y sin sombra. Barra de título de 44 px como mínimo con el índice sobre tinta, el título y el dato breve. Sin
+   overflow:hidden (cortaría los anillos de foco y la cabeza fija de la planilla). Es el contenedor de consultas «ventana». */
+.fuentes {
+  display: grid;
+  gap: var(--e-4);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start; /* cada ficha mide lo suyo: con datos, una no se estira a la altura de la otra */
+}
+/* Dos fichas lado a lado desde 36 rem de ancho de la lámina de Carga (contenedor «carga», de `carga.css`): la consulta de contenedor sigue al tamaño del texto (1.4.4) y la de ventana no. */
+@container carga (min-width: 36rem) {
+  .fuentes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--e-5);
+  }
+}
+.ventana {
+  container: ventana / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--c-hoja);
+  border: 1px solid var(--c-filete-medio);
+  border-top: var(--b-fuerte) solid var(--c-tinta);
+  border-radius: var(--r-0);
+}
+.ventana-barra {
+  --ancho-icono: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-2);
+  min-height: 2.75rem;
+  padding: 0 var(--e-3);
+  border-bottom: 1px solid var(--c-filete);
+}
+.ventana-barra h2 {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-block: var(--e-2);
+  font-size: 1rem;
+  font-weight: var(--t-peso-fuerte);
+  line-height: 1.3;
+}
+.indice {
+  flex: none;
+  padding: 0.125rem 0.375rem;
+  background: var(--c-tinta);
+  color: var(--c-sobre-tinta);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+}
+.ventana-icono {
+  flex: none;
+  width: var(--ancho-icono);
+  height: var(--ancho-icono);
+  color: var(--c-pleno-texto);
+}
+svg.ventana-icono {
+  padding: 0.1875rem;
+}
+/* Dato breve a la derecha, en técnica de 12 px. Vacío no ocupa lugar. */
+.ventana-meta {
+  margin-left: auto;
+  color: var(--c-tinta-3);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ventana-meta:empty {
+  display: none;
+}
+/* Ficha angosta: el dato baja a su renglón, alineado con el título. */
+@container ventana (max-width: 27.99rem) {
+  .ventana-barra h2 {
+    flex: 1 1 0;
+  }
+  .ventana-meta {
+    order: 2;
+    flex: 1 0 100%;
+    margin: 0;
+    padding: 0 0 var(--e-2);
+  }
+}
+.ventana-cabeza {
+  display: flex;
+  flex-direction: column;
+}
+.ventana-herramientas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  min-height: 3.5rem;
+  padding: var(--e-2) var(--e-4);
+  border-bottom: 1px solid var(--c-filete);
+}
+/* Interior: es el contenedor de consultas «interior» (disposiciones de la planilla y del resultado). */
+.ventana-interior {
+  container: interior / inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--e-3);
+  min-width: 0;
+  padding: var(--e-3);
+}
+@media (min-width: 40rem) {
+  .ventana-interior {
+    padding: var(--e-4);
+  }
+}
+@media (min-width: 68.75rem) {
+  .ventana-interior {
+    padding: var(--e-5);
+  }
+}
+.ventana-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  padding: var(--e-4);
+  border-top: 1px solid var(--c-filete);
+}
+/* Sin avisos, sin nota y sin detalles no hay sección. */
+.ventana-seccion:not(:has(> .aviso-planilla:not(:empty):not([hidden]), > .nota-ejemplo:not([hidden]), > .detalles-registro > :not([hidden]))) {
+  display: none;
+}
+/* Barra de mensaje: no usa `hidden` ni `display: none` cuando está vacía (las regiones `role="status"` tienen que existir siempre para que se anuncien): mide 0. */
+.ventana-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-4);
+  min-height: 2.5rem;
+  padding: var(--e-2) var(--e-4);
+  background: var(--c-papel);
+  border-top: 1px solid var(--c-filete);
+  font-size: var(--t-chico);
+  line-height: 1.4;
+}
+.ventana-estado:not(:has(:not(:empty))) {
+  min-height: 0;
+  padding-block: 0;
+  border-top-width: 0;
+}
+/* Cabeza fija de la planilla (hay lugar para que la cabeza no tape el contenido). */
+@media (min-width: 44rem) and (min-height: 37.5rem) {
+  .ventana-planilla .ventana-cabeza {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .ventana-planilla {
+    --margen-cabeza: var(--alto-cabeza-planilla);
+  }
+}
+
+/* ---------- Colores forzados (contraste alto de Windows) ----------
+   El campo pleno de la lámina actual desaparece: queda el subrayado. La opción elegida del tema lleva un borde grueso, el color de selección del sistema y el texto subrayado. */
+@media (forced-colors: active) {
+  .lateral-item[aria-current="page"],
+  .barra-inferior-item[aria-current] .barra-inferior-texto {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.375rem;
+  }
+  .barra-inferior {
+    border-top-color: CanvasText;
+  }
+  .segmentado label {
+    forced-color-adjust: none;
+    background: Canvas;
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+  .segmentado label:has(input:checked),
+  .segmentado label:has(input:checked):hover {
+    background: Highlight;
+    border: 4px solid ButtonText;
+    color: HighlightText;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25rem;
+  }
+  .segmentado label:has(input:focus-visible) {
+    outline-color: Highlight;
+  }
+  .boton[data-mov][aria-pressed="true"],
+  .boton[data-mov][aria-pressed="true"]:hover {
+    border-width: 4px;
+  }
+  .etiqueta-demo::before,
+  .aviso-global:not(:empty)::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .lateral-item[data-confirmando]::after {
+    display: none;
+  }
+}
+
+/* ---------- Impresión: el marco no se imprime ---------- */
+@media print {
+  .lateral,
+  .barra-movil,
+  .barra-inferior,
+  .aviso-efimero,
+  dialog.hoja-mas {
+    display: none;
+  }
+  .barra-lamina {
+    position: static;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .marco {
+    display: block;
+  }
+}

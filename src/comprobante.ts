@@ -297,10 +297,15 @@ export function formatearNumeroCmp(ptoVta: number | null, nroCmp: number | null)
 
 // ---------------------------------------------------------------- Duplicados y estado
 
+/** La clave de una línea del registro (siempre trae todos los datos): la misma forma que `claveDuplicado`, para que una factura y su línea se encuentren por igual. */
+export function claveDeLinea(r: { cuit: string; tipoCmp: number; ptoVta: number; nroCmp: number }): string {
+  return `${r.cuit}|${r.tipoCmp}|${r.ptoVta}|${r.nroCmp}`;
+}
+
 /** Clave de duplicado: CUIT emisor + tipo + punto de venta + número. `null` si falta algún dato (nunca se marca duplicada). */
 export function claveDuplicado(c: Pick<Comprobante, "cuit" | "tipoCmp" | "ptoVta" | "nroCmp">): string | null {
   if (c.cuit.length !== 11 || c.tipoCmp === null || c.ptoVta === null || c.nroCmp === null) return null;
-  return `${c.cuit}|${c.tipoCmp}|${c.ptoVta}|${c.nroCmp}`;
+  return claveDeLinea({ cuit: c.cuit, tipoCmp: c.tipoCmp, ptoVta: c.ptoVta, nroCmp: c.nroCmp });
 }
 
 const FORMATO_DIA_ARGENTINA = new Intl.DateTimeFormat("en-CA", {

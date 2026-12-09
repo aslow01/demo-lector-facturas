@@ -12,6 +12,7 @@ import {
   interpretarCeldaDesglose,
   origenDesglose,
   textoDeDesglose,
+  estadoDeDesglose,
   textoOrigenDesglose,
 } from "../src/desglose.ts";
 import { crearFila, estadoFila, type Fila } from "../src/planilla.ts";
@@ -116,9 +117,17 @@ describe("origenDesglose", () => {
   });
   it("los textos dicen de dónde viene y qué hacer", () => {
     expect(textoOrigenDesglose({ tipo: "manual" })).toBe("Desglose escrito a mano. Vacíe los cuatro campos para volver al del registro.");
-    expect(textoOrigenDesglose({ tipo: "registro", linea: 7 })).toBe("Desglose tomado del registro (línea 7). Si escribe algo acá, vale lo escrito.");
+    expect(textoOrigenDesglose({ tipo: "registro", linea: 7 })).toBe("Desglose tomado del registro (línea 7). Si escribe algo aquí, vale lo escrito.");
     expect(textoOrigenDesglose({ tipo: "ninguno" })).toContain("Sin desglose");
     expect(textoOrigenDesglose({ tipo: "ninguno" })).toContain("vencimiento del CAE");
+  });
+  it("ningún texto usa «acá»: la interfaz va en español neutro", () => {
+    for (const o of [{ tipo: "manual" }, { tipo: "registro", linea: 7 }, { tipo: "ninguno" }] as const) expect(textoOrigenDesglose(o)).not.toMatch(/acá/i);
+  });
+  it("el estado corto, para el título de la sección: una frase breve, con las siglas en mayúscula (14.8.1)", () => {
+    expect(estadoDeDesglose({ tipo: "manual" })).toBe("a mano");
+    expect(estadoDeDesglose({ tipo: "registro", linea: 7 })).toBe("del registro (línea 7)");
+    expect(estadoDeDesglose({ tipo: "ninguno" })).toBe("sin datos");
   });
 });
 

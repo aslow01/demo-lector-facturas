@@ -25,6 +25,7 @@ import {
   lineasLeidas,
   textoCargadaVeces,
   itemsAtencion,
+  FILTROS_CON_CONTEO,
   mostrarConFiltro,
   type Conciliacion,
   type FiltroFilas,
@@ -38,6 +39,7 @@ import {
 import { formatearCuit } from "./cuit.ts";
 import type { NombreIcono } from "./iconos.ts";
 import { duplicadas, type Fila, type Resumen, type TotalMoneda } from "./planilla.ts";
+import { AYUDA_DE_LAS_FACTURAS, AYUDA_DE_LOS_CSV } from "./limites.ts";
 
 /** Tonos de estado. El color nunca va solo: cada etiqueta lleva texto e ícono. */
 export type Tono = "ok" | "pendiente" | "revisar" | "diferencia" | "neutro";
@@ -123,13 +125,13 @@ export const ETIQUETA_EDITADA: EtiquetaVista = { texto: "Editada a mano", tono: 
 
 /** Cantidad de filas de cada filtro, con la misma regla con que se filtra (los duplicados no cuentan, "todas" sí). */
 export function conteosFiltros(filas: readonly Fila[], conciliacion: Conciliacion | null): Record<FiltroFilas, number> {
-  const cuenta: Record<FiltroFilas, number> = { todas: filas.length, faltan: 0, revisar: 0, diferencias: 0 };
+  const cuenta: Record<FiltroFilas, number> = { todas: filas.length, faltan: 0, duplicadas: 0, diferencias: 0, revisar: 0, sinqr: 0 };
   if (conciliacion === null) return cuenta;
   const repetidas = duplicadas(filas);
   for (const fila of filas) {
     const resultado = conciliacion.porFila.get(fila.id);
     const esDuplicada = repetidas.has(fila.id);
-    for (const filtro of ["faltan", "revisar", "diferencias"] as const) {
+    for (const filtro of FILTROS_CON_CONTEO) {
       if (mostrarConFiltro(filtro, resultado, esDuplicada)) cuenta[filtro]++;
     }
   }
@@ -446,7 +448,7 @@ export function textosZonaComprobantes(
 ): TextosZona {
   const vacia: TextosZona = {
     titulo: d.tactil ? "Elegir archivos" : "Arrastre PDF o imágenes aquí o elíjalos",
-    ayuda: "Con el QR de ARCA. Hasta 15 MB por archivo.",
+    ayuda: AYUDA_DE_LAS_FACTURAS,
     accion: "",
   };
   switch (estado) {
@@ -466,7 +468,7 @@ export function textosZonaComprobantes(
 export function textosZonaRegistro(estado: EstadoZona, d: { tactil: boolean; cantidad: number; origen: string; error: string }): TextosZona {
   const vacia: TextosZona = {
     titulo: d.tactil ? "Elegir CSV" : "Arrastre el CSV aquí o elíjalo",
-    ayuda: "Hasta 2 MB y 20.000 líneas.",
+    ayuda: AYUDA_DE_LOS_CSV,
     accion: "",
   };
   switch (estado) {
@@ -483,8 +485,13 @@ export function textosZonaRegistro(estado: EstadoZona, d: { tactil: boolean; can
 }
 
 /** Aviso al terminar de leer una tanda de archivos. Si se cortó porque se vació la planilla, no habla de filas que ya no están. */
-export function textoFinalLote(r: { procesados: number; agregadas: number; cancelado: boolean }): string {
+export function textoFinalLote(r: { procesados: number; agregadas: number; cancelado: boolean; sinLeer?: number }): string {
   if (r.cancelado) return "Lectura cancelada: la planilla se vació antes de terminar.";
+  const sinLeer = r.sinLeer ?? 0;
+  if (sinLeer > 0) {
+    const no = sinLeer === 1 ? "no se pudo leer 1 archivo" : `no se pudieron leer ${sinLeer} archivos`;
+    return `Terminó, pero ${no} de ${r.procesados}: el motivo está en su fila de la planilla. ${plural(r.agregadas, "fila agregada", "filas agregadas")}.`;
+  }
   return `Listo: ${plural(r.procesados, "archivo procesado", "archivos procesados")}, ${plural(r.agregadas, "fila agregada", "filas agregadas")}.`;
 }
 
@@ -543,8 +550,11 @@ export function metaComprobantes(e: { procesando: boolean; actual: number; total
 }
 
 /** `null` = sin registro cargado. */
-export function metaRegistro(cantidad: number | null): string {
-  return cantidad === null ? "Opcional" : plural(cantidad, "registro", "registros");
+/** «16 líneas (15 comprobantes)» cuando el archivo repite alguna clave; «15 líneas» si no. Siempre «líneas» (las de Cruce y Carga cuentan lo mismo). */
+export function metaRegistro(lineas: number | null, comprobantes: number | null = lineas): string {
+  if (lineas === null) return "Opcional";
+  const texto = plural(lineas, "línea", "líneas");
+  return comprobantes === null || comprobantes === lineas ? texto : `${texto} (${plural(comprobantes, "comprobante", "comprobantes")})`;
 }
 
 export function metaResultado(cantidadFilas: number, resumen: ResumenConciliacion | null): string {
@@ -559,7 +569,7 @@ export function metaResultado(cantidadFilas: number, resumen: ResumenConciliacio
 /** "11 comprobantes", o "2 de 11" cuando un filtro deja ver solo una parte. */
 export function metaPlanilla(visibles: number, total: number): string {
   if (total === 0) return "";
-  return visibles === total ? plural(total, "comprobante", "comprobantes") : `${visibles} de ${total}`;
+  return visibles === total ? "" : `${visibles} de ${total}`;
 }
 
 // ---------------------------------------------------------------- Anuncios para lectores de pantalla (A1)

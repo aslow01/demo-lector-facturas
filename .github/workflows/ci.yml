@@ -11,7 +11,9 @@ permissions:
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Con los navegadores (instalación y pruebas de punta a punta) la corrida pasa de los 10 minutos de antes. Localmente las pruebas de punta a punta tardan unos 2 minutos;
+    # el tiempo real de GitHub se anota cuando se mide en la primera corrida.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -31,6 +33,47 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Los topes de peso (JS inicial, CSS y fuentes) y el contraste de cada par de colores en claro y oscuro: fallan si algo se pasa.
+      - name: Peso
+        run: npm run peso
+
+      - name: Contraste
+        run: npm run contraste
+
+      # Pruebas de punta a punta: solo Chromium. Los navegadores se guardan en caché por versión de Playwright; las dependencias del sistema se instalan siempre (no viajan en la caché).
+      - name: Versión de Playwright
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Caché de los navegadores de Playwright
+        id: cache-navegadores
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Instalar Chromium y sus dependencias del sistema
+        if: steps.cache-navegadores.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Instalar solo las dependencias del sistema de Chromium (el navegador viene de la caché)
+        if: steps.cache-navegadores.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Pruebas de punta a punta (Playwright y axe)
+        run: npm run e2e
+
+      # Si algo falla, el informe y las trazas quedan para abrirlos (`npx playwright show-trace`).
+      - name: Guardar el informe de las pruebas de punta a punta
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: informe-e2e
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
 
       # Umbral "high": el CI falla ante avisos de gravedad alta o crítica (hoy `npm audit` informa 0).
       - name: Auditoría de dependencias

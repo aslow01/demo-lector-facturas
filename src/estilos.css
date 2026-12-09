@@ -1,13 +1,19 @@
 /* Índice de estilos. Vite los empaqueta en un solo CSS (cumple style-src 'self').
-   ventanas.css (escritorio y ventanas) y guia.css (guía "¿Cómo funciona?") son de la etapa 2. */
-@import "./estilos/tokens.css";
+   Primero el sistema «Pie de rey» compartido con la flota (`estilos/sistema/`, copia idéntica que escribe `scripts/traer-sistema.mjs`: no se edita), después lo propio de
+   esta demo (tokens y base) y al final las hojas de cada pieza, que se van vistiendo con el sistema (T8 a T13).
+   `sistema/base.css` trae primero sus fuentes (`@import "./fuentes.css"`): las tres familias de la casa, alojadas, sin pedidos a otros sitios.
+   `marco.css` (T10) es el marco: lateral, barras, hoja «Más», «Apariencia», avisos, encabezado de lámina y ficha; absorbió `encabezado.css`, `pie.css` y `ventanas.css`.
+   `carga.css` es la hoja de las zonas de carga (antes `fuentes.css`: se renombró para no confundirla con las tipografías). `cruce.css` es la de Cruce (antes `resultado.css`).
+   `planilla.css` (Planilla), `guia.css` (Cómo funciona) y `carga.css` (Carga) son de T13. */
+@import "./estilos/sistema/tokens.css";
+@import "./estilos/sistema/base.css";
+@import "./estilos/tokens-facturas.css";
 @import "./estilos/base.css";
 @import "./estilos/componentes.css";
-@import "./estilos/ventanas.css";
-@import "./estilos/encabezado.css";
-@import "./estilos/fuentes.css";
-@import "./estilos/resultado.css";
+@import "./estilos/marco.css";
+@import "./estilos/carga.css";
+@import "./estilos/cruce.css";
+@import "./estilos/cajon.css";
 @import "./estilos/planilla.css";
 @import "./estilos/pagos.css";
-@import "./estilos/pie.css";
 @import "./estilos/guia.css";

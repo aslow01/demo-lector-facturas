@@ -9,3 +9,7 @@ facturas-reales/
 
 # Términos prohibidos (nombres de terceros): solo en local, nunca versionado (ver scripts/exportar-publico.mjs)
 scripts/prohibidos.local.json
+
+# Pruebas de punta a punta (Playwright): informes y trazas locales
+test-results/
+playwright-report/

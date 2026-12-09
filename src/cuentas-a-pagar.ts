@@ -156,9 +156,14 @@ export interface OpcionesPagos {
 
 // ---------------------------------------------------------------- Facturas de la planilla
 
+/** Por qué una factura de la planilla no entra al cruce con pagos. Es lo que agrupa la pantalla: el texto de `motivo` es solo para leer. */
+export type CodigoDeOmision = "otra-moneda" | "copia" | "sin-importe" | "faltan-datos" | "nota-de-credito" | "bajo-tolerancia";
+
 export interface FacturaOmitida {
   id: number;
+  /** El texto que se le muestra a la persona. */
   motivo: string;
+  codigo: CodigoDeOmision;
 }
 
 /**
@@ -166,25 +171,28 @@ export interface FacturaOmitida {
  * los datos de la clave, las notas de crédito (no se pagan: se descuentan), las que no están en pesos (el extracto no trae moneda) y
  * las sin importe positivo.
  */
-export function facturasDeFilas(filas: readonly Fila[]): { facturas: FacturaAPagar[]; omitidas: FacturaOmitida[] } {
+export function facturasDeFilas(
+  filas: readonly Fila[],
+  toleranciaCentavos: number = TOLERANCIA_CENTAVOS_POR_DEFECTO,
+): { facturas: FacturaAPagar[]; omitidas: FacturaOmitida[] } {
   const repetidas = duplicadas(filas);
   const facturas: FacturaAPagar[] = [];
   const omitidas: FacturaOmitida[] = [];
   for (const fila of filas) {
     const d = fila.datos;
-    const omitir = (motivo: string): void => void omitidas.push({ id: fila.id, motivo });
+    const omitir = (codigo: CodigoDeOmision, motivo: string): void => void omitidas.push({ id: fila.id, motivo, codigo });
     if (repetidas.has(fila.id)) {
-      omitir("Duplicada en la planilla: ya cuenta la primera.");
+      omitir("copia", "Duplicada en la planilla: ya cuenta la primera.");
     } else if (claveDuplicado(d) === null || d.tipoCmp === null || d.ptoVta === null || d.nroCmp === null) {
-      omitir("Faltan datos del comprobante (CUIT, tipo, punto de venta o número).");
+      omitir("faltan-datos", "Faltan datos del comprobante (CUIT, tipo, punto de venta o número).");
     } else if (esNotaDeCredito(d.tipoCmp)) {
-      omitir("Es una nota de crédito: no se paga, se descuenta. No se concilia con pagos.");
+      omitir("nota-de-credito", "Es una nota de crédito: no se paga, se descuenta. No se concilia con pagos.");
     } else if (d.moneda !== "PES" && d.moneda !== "") {
-      omitir("No está en pesos: el extracto no trae moneda, así que solo se concilian facturas en pesos.");
+      omitir("otra-moneda", "No está en pesos: el extracto no trae moneda, así que solo se concilian facturas en pesos.");
     } else if (d.importe === null || d.importe <= 0) {
-      omitir("No tiene un importe mayor que cero.");
-    } else if (aCentavos(d.importe) <= TOLERANCIA_CENTAVOS_POR_DEFECTO) {
-      omitir(`Su importe no supera la tolerancia de ${centavos(TOLERANCIA_CENTAVOS_POR_DEFECTO)}: figuraría pagada sin ningún pago.`);
+      omitir("sin-importe", "No tiene un importe mayor que cero.");
+    } else if (aCentavos(d.importe) <= toleranciaCentavos) {
+      omitir("bajo-tolerancia", `Su importe no supera la tolerancia de ${centavos(toleranciaCentavos)}: figuraría pagada sin ningún pago.`);
     } else {
       facturas.push({ id: fila.id, cuit: d.cuit, tipoCmp: d.tipoCmp, ptoVta: d.ptoVta, nroCmp: d.nroCmp, fecha: d.fecha, importe: d.importe, origen: fila.origen });
     }
@@ -394,6 +402,7 @@ export function conciliarPagos(facturas: readonly FacturaAPagar[], pagos: readon
     if (operacion !== "") agregar(porOperacion, operacion, t);
     agregar(porDatos, clave, t);
   }
+
   // ---- Fase 1: la referencia nombra la factura
   for (const t of pendientes()) {
     const { pago } = t;
@@ -522,6 +531,7 @@ export function conciliarPagos(facturas: readonly FacturaAPagar[], pagos: readon
       );
     }
   }
+
   // ---- Fase 4: lo que queda
   for (const t of pendientes()) {
     const { pago } = t;

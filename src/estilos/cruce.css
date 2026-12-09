@@ -1,0 +1,1804 @@
+/* Cruce (FA-02) en «Pie de rey» (la especificación de la interfaz, 14.6, 14.7, 14.10.3 y 14.11; T11): la «Regla de conciliación» con su mordaza, los tramos por material, la escala, la leyenda y los talones;
+   la llamada ① «Acción del día»; la antigüedad plegada; la mesa de cruce (tabla y tarjetas) y el «Resumen en texto». El cajón (14.8) vive en `cajon.css`. El marco y la ficha son de `marco.css`
+   y los componentes (botones, etiquetas, filtros) de `componentes.css`. Todo sale de los tokens del sistema y de `tokens-facturas.css`: ni colores ni medidas sueltas, ni consultas de esquema
+   de color, ni atributo `style`.
+
+   Regla de la hoja: ninguna cifra es fija. El DOM trae `--n`, `--cierran`, `--paso-marca` (en `.regla`), `--medida` (en cada `.tramo`), `--pos` (en la escala), `--i` (en cada talón) y `--desde` y
+   `--d` (en cada tambor), siempre por `setProperty`; la hoja solo los usa.
+
+   Dos recursos que se repiten:
+   - Los «interruptores por medida»: `clamp(0px, calc((medida - umbral) * 1000), tope)` vale 0 por debajo del umbral y `tope` por encima, así una pieza se muestra o se oculta según lo que mide en
+     pantalla sin consultas ni código (la mordaza que no llega a 3 rem no lleva su cifra ni la que no llega a 5,5 rem su rótulo).
+   - Las piezas que se tocan (talón, comprobante) son objetos: papel claro de día y de noche (`.objeto` reasigna los tokens a `--obj-*`). Las tramas se vuelven a resolver adentro (`tokens-facturas.css`). */
+
+/* ---------- La lámina ---------- */
+.cruce-con-datos {
+  --sep-cruce: var(--e-4);
+  container: cruce / inline-size;
+  display: grid;
+  gap: var(--sep-cruce);
+  min-width: 0;
+}
+@media (min-width: 40rem) {
+  .cruce-con-datos {
+    --sep-cruce: var(--e-5);
+  }
+}
+/* Los dos renglones plegados entre la llamada y la mesa («Ver los datos en una tabla» y la antigüedad) van juntos, como una lista de dos: sin el hueco de 40 a 60 px entre ellos (T16). */
+.cruce-con-datos > .ver-tabla + .antiguedad-plegada {
+  margin-top: calc(-1 * var(--sep-cruce));
+}
+/* «21 facturas recibidas · 15 líneas…»: solo con la regla de 45 rem o más (14.10.3). Va antes de la regla, fuera del contenedor: se resuelve con el estado compacto de la regla. */
+.cruce-meta {
+  color: var(--c-tinta-3);
+  font-family: var(--t-mono);
+  font-size: var(--t-chico);
+  letter-spacing: 0.02em;
+}
+#lamina-cruce:has(#regla[data-compacta]) .cruce-meta {
+  display: none;
+}
+.vacio-resultado {
+  max-width: 40rem;
+}
+.vacio-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2) var(--e-3);
+}
+
+/* ---------- La regla de conciliación (14.6) ---------- */
+.regla {
+  --mon: clamp(5.5rem, 14cqi, 9.5rem); /* la cifra de la mordaza: 152 px a 1440, 108 a 768 */
+  /* Lo que mide la mordaza en pantalla (`cqi` es el de esta caja, el contenedor «regla»). Descuenta los bordes de la caja y el canto. */
+  --w-mordaza: calc(var(--cierran, 0) * (100cqi - 6px));
+  container: regla / inline-size;
+  position: relative;
+  margin: 0;
+}
+/* La regla de saldo de Pagos (T13b) es la misma pieza: lo que mide su mordaza llega como `--pagado` y acá se usa como `--cierran`. */
+.regla-saldo {
+  --cierran: var(--pagado, 0);
+}
+.regla[data-compacta] {
+  --fa-regla-alto: 7.5rem; /* 120 px: recorte 3 del presupuesto vertical del celular (14.4.4) */
+  --mon: clamp(4.5rem, 29cqi, 7.5rem);
+  --fa-talon-ancho: 3.5rem;
+  --fa-talon-alto: 5.125rem;
+  --fa-talon-paso: 3.875rem;
+}
+
+/* Cota: línea con topes en el crítico sobre la zona y su texto. Es el único lugar donde se dice cuántas no cierran. Si el texto no entra en la zona, los topes quedan en su lugar y el texto
+   avanza hacia la izquierda sobre el papel (justify-content al final), nunca se recorta. */
+.regla-cota {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  height: 1.375rem;
+  line-height: 1;
+  margin: 0 0 0.125rem calc(var(--cierran, 0) * (100% - 6px) + 4px);
+  color: var(--c-crit);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+/* El texto y sus dos topes ocupan los 12 px de arriba; la cabeza del cursor empieza más abajo (ver `.regla-cursor`). Así, cuando la zona es angosta y el texto se corre hacia la izquierda sobre la
+   mordaza, no se cruza con el cursor ni con el tope (T16, ronda 1). */
+.regla-cota::before,
+.regla-cota::after {
+  content: "";
+  flex: 1 1 0;
+  min-width: 0;
+  height: 0.625rem;
+  margin-top: 0.0625rem;
+  background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+}
+.regla-cota::before {
+  border-left: 1.5px solid currentColor;
+}
+.regla-cota::after {
+  border-right: 1.5px solid currentColor;
+}
+.regla-cota:empty {
+  display: none;
+}
+
+/* La caja: borde de 2 px en tinta y fondo de hoja. En el cuadro cero de arranque está vacía y mide lo mismo que la regla real. */
+.regla-caja {
+  position: relative;
+  display: flex;
+  height: var(--fa-regla-alto);
+  background: var(--c-hoja);
+  border: var(--b-caja) solid var(--c-tinta);
+}
+.regla[data-estado="cuadro-cero"] :is(.mordaza, .regla-escala, .regla-leyenda, .riel) {
+  visibility: hidden;
+}
+
+/* La mordaza: el campo pleno de la pantalla (el único), con grano y rejilla. Llena lo que la zona deja libre: cada tramo que se achica la agranda. */
+.mordaza {
+  order: 0;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0.75rem 0.5rem 0.5rem 0.875rem;
+  overflow: hidden;
+  background-color: var(--c-pleno);
+  background-image: var(--tx-pleno);
+  background-size: auto, 48px 48px, 48px 48px;
+  background-position: 0 0, -1px -1px, -1px -1px;
+  color: var(--c-sobre-pleno);
+}
+.mordaza-rotulo {
+  display: block;
+  color: var(--c-sobre-pleno-2);
+  font-family: var(--t-mono);
+  /* Por debajo de 5,5 rem la mordaza no tiene lugar ni para la palabra más larga («CIERRAN», unos 77 px con sus márgenes): el texto pasa a 0 y se oculta entero (nunca «CIERR»). Entre 5,5 y lo que
+     necesita «CIERRAN DE 300» en un renglón (unos 8,5 rem), las dos mitades van en dos renglones, cada una entera (T16, ronda 1: antes en ese tramo se recortaba a «CIERRAN DE 30»). */
+  font-size: clamp(0px, calc((var(--w-mordaza) - 5.5rem) * 1000), var(--t-rotulo));
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: normal;
+}
+.mordaza-palabra,
+.mordaza-de {
+  display: block;
+  white-space: nowrap;
+}
+/* La cifra monumental en tambores: baja con la mordaza (nunca se corta a medias: o entra o se oculta, y la lectura del cursor sigue diciendo el número en la escala). */
+.odometro {
+  display: flex;
+  align-items: flex-end;
+  margin-left: -0.04em;
+  font-family: var(--t-familia-titulo);
+  font-stretch: var(--t-ancho-cifra);
+  /* Baja con la mordaza y, por debajo de 3 rem de mordaza, pasa a 0 (se oculta entera: la lectura del cursor sigue diciendo el número). */
+  font-size: min(clamp(2.5rem, min(var(--mon), calc((var(--w-mordaza) - 1.5rem) / 1.3)), 10rem), clamp(0px, calc((var(--w-mordaza) - 3rem) * 1000), 10rem));
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: var(--t-peso-cifra);
+  line-height: 0.74;
+}
+.tambor {
+  display: inline-block;
+  min-width: 1ch;
+  text-align: center;
+}
+/* La cifra es un dibujo de medida fija dentro de la mordaza: con el espaciado de texto de 1.4.12 (interlineado 1,5 y letras separadas) pasaba de 100 a 203 px de alto y se cortaba por abajo.
+   El interlineado y la separación quedan fijos acá; el resto del texto de la pantalla sí sigue al espaciado de la persona. La cifra no pierde nada: la lectura del cursor dice el número. */
+.odometro,
+.tambor {
+  line-height: 0.74 !important;
+  letter-spacing: 0 !important;
+  word-spacing: 0 !important;
+}
+/* El tambor de más (las decenas de un número que se achicó) se pliega: nunca «02». */
+.tambor[data-plegado] {
+  display: none;
+}
+
+/* El canto (2 px, claro de día contra la zona roja; sin canto de noche, token `--fa-canto-pleno`) y el cursor: línea de tinta con cabeza que baja hasta la escala. Son elementos de la fila,
+   pegados a la mordaza, así la acompañan en cualquier movimiento sin cálculos. Sin cierre (mordaza de ancho cero) no hay canto. */
+.regla-canto {
+  order: 1;
+  flex: 0 0 clamp(0px, calc(var(--cierran, 0) * 1000px), 2px);
+  background: var(--fa-canto-pleno);
+}
+.regla-cursor {
+  order: 1;
+  position: relative;
+  z-index: 3;
+  flex: 0 0 0;
+  pointer-events: none;
+}
+.regla-cursor::before {
+  content: "";
+  position: absolute;
+  top: -0.625rem;
+  bottom: calc(-1 * (var(--b-caja) + 0.875rem));
+  left: -1px;
+  width: 2px;
+  background: var(--c-tinta);
+}
+.regla-cursor::after {
+  content: "";
+  position: absolute;
+  top: -0.625rem;
+  left: -5px;
+  border: 5px solid transparent;
+  border-top: 8px solid var(--c-tinta);
+  border-bottom: 0;
+}
+.regla[data-estado="conciliado"] .regla-cursor,
+.regla[data-estado="conciliado"] .escala-lectura {
+  display: none;
+}
+
+/* La zona: lo que no cierra, un tramo por material, separados por filetes de 1,5 px. Cada tramo mide su parte del total (`--medida`); uno con facturas nunca baja de 6 px. */
+.regla-zona {
+  order: 2;
+  position: relative;
+  display: flex;
+  /* Lo que mide lo que no cierra, sin depender del contenido (Firefox y Safari no resuelven bien las unidades del contenedor dentro de un tamaño intrínseco). Los tramos se reparten ese ancho. */
+  flex: 0 0 calc((1 - var(--cierran, 0)) * (100cqi - 6px));
+  min-width: 0;
+}
+.regla-zona .tramo {
+  position: relative;
+  display: flex;
+  /* Cada tramo se queda con su parte de la zona (`--medida` es su fracción del total) y nunca baja de 24 px: es un enlace y tiene que ser un objetivo de ese tamaño (WCAG 2.5.8; 14.6.3 decía
+     6 px, `--fa-tramo-min`). Lo que sobra de un tramo chico se lo quitan los demás. */
+  flex: calc(var(--medida, 0) * 1000) 1 0; /* proporcional a su medida; el factor evita que la suma de los `flex-grow` quede por debajo de 1 y no reparta todo el ancho */
+  align-items: flex-end;
+  justify-content: center;
+  min-width: min(1.5rem, 24px); /* 24 px CSS como piso: con el texto al 200 % cinco tramos de 48 px no entraban en la zona y ensanchaban la página (1.4.4) */
+  padding: 0 0 0.5rem;
+  border-left: 1.5px solid var(--c-tinta);
+  background-color: var(--c-hoja);
+  color: var(--c-tinta);
+  text-decoration: none;
+}
+.regla-zona .tramo:first-child {
+  border-left: 0;
+}
+.regla-zona .tramo[data-material="falta"] {
+  background-image: var(--trama-falta);
+}
+.regla-zona .tramo[data-material="duplicada"] {
+  background-image: var(--trama-dup);
+}
+.regla-zona .tramo[data-material="mal"] {
+  background-color: var(--c-crit-relleno);
+  background-image: var(--tx-roja);
+}
+.regla-zona .tramo[data-material="revisar"] {
+  background-image: var(--trama-rev);
+}
+.regla-zona .tramo[data-material="sinqr"] {
+  background-image: var(--trama-sinqr);
+  background-size: var(--trama-sinqr-tam);
+}
+/* El número del tramo, en una placa lisa (nunca texto sobre la trama). Como el tramo mide 24 px como mínimo, siempre entra. La palabra y la línea corta van en la leyenda (regla 22). */
+.tramo-placa {
+  display: block;
+  box-sizing: border-box;
+  min-width: 1.25rem;
+  padding: 0.1875rem 0.125rem 0.125rem;
+  background: var(--c-hoja);
+  border: 1px solid var(--c-tinta);
+  color: var(--c-tinta);
+  font-family: var(--t-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+.regla[data-compacta] .tramo-placa {
+  font-size: 0.875rem;
+}
+@media (hover: hover) {
+  .regla-zona .tramo:hover {
+    box-shadow: inset 0 0 0 2px var(--c-tinta);
+  }
+}
+/* Foco por dentro (el anillo de afuera se cortaría contra la caja); en el tramo rojo, el claro. */
+.regla-zona .tramo:focus-visible {
+  outline: 3px solid var(--c-foco);
+  outline-offset: -3px;
+}
+.regla-zona .tramo[data-material="mal"]:focus-visible {
+  outline-color: var(--c-foco-oscuro);
+}
+/* El tramo elegido por `?ver=`: borde interior de 3 px en tinta y su número en una placa de tinta. */
+.regla-zona .tramo[data-elegido] {
+  box-shadow: inset 0 0 0 3px var(--c-tinta);
+}
+.regla-zona .tramo[data-elegido] .tramo-placa {
+  background: var(--c-tinta);
+  border-color: var(--c-tinta);
+  color: var(--c-sobre-tinta);
+}
+
+/* La escala: una marca por factura mientras quepan, mayores cada cinco marcas, y el 0 y el total con su número. La lectura del cursor es el único número en recuadro de tinta. */
+.regla-escala {
+  position: relative;
+  height: 1.875rem;
+  margin-inline: var(--b-caja);
+  color: var(--c-tinta);
+}
+.regla-escala::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.875rem;
+  border-right: 1.5px solid currentColor;
+  background:
+    linear-gradient(90deg, currentColor 1px, transparent 1px) 0 0 / calc(var(--paso-marca, 1) * 100%) 0.5rem repeat-x,
+    linear-gradient(90deg, currentColor 1.5px, transparent 1.5px) 0 0 / calc(var(--paso-marca, 1) * 500%) 0.875rem repeat-x;
+}
+.escala-numero,
+.escala-lectura {
+  position: absolute;
+  left: calc(var(--pos, 0) * 100%);
+  translate: -50% 0;
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  line-height: 1;
+  white-space: nowrap;
+}
+/* Centrado bajo su marca; los dos de los extremos (0 y el total, que en Pagos es un importe) se alinean al borde para no salir de la caja y ensanchar la página. */
+.escala-numero {
+  translate: calc(-50% - 50% * clamp(0, (var(--pos, 0) - 0.95) * 20, 1) + 50% * clamp(0, (0.05 - var(--pos, 0)) * 20, 1)) 0;
+  top: 1.0625rem;
+  color: var(--c-tinta-3);
+  font-weight: 600;
+}
+.escala-lectura {
+  top: 0.875rem;
+  z-index: 1;
+  padding: 0.25rem 0.375rem 0.1875rem;
+  background: var(--c-tinta);
+  color: var(--c-sobre-tinta);
+  font-weight: 700;
+}
+
+/* La leyenda: un bloque aparte (siempre), con su rótulo apoyado sobre un filete. Un renglón por material con al menos una factura, en el orden de la regla. Cada renglón es el mismo enlace que su
+   tramo. Con la regla compacta, dos columnas y sin línea corta (los importes están en la mesa y en «Ver los datos en una tabla»). */
+.regla-leyenda {
+  margin-top: var(--e-3);
+}
+.leyenda-titulo {
+  margin: 0 0 var(--e-1);
+  padding-bottom: 0.1875rem;
+  border-bottom: 1px solid var(--c-tinta-3);
+  color: var(--c-tinta-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.leyenda-lista {
+  display: grid;
+  /* `min(12rem, 100%)`: con el texto al 200 % 12 rem son 384 px y no entran en la regla de un celular (1.4.4). */
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: 0 var(--e-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leyenda-item {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, max-content) minmax(0, 1fr);
+  column-gap: 0.5rem;
+  align-content: center;
+  align-items: center;
+  min-height: 2.5rem;
+  color: var(--c-tinta);
+  font-size: var(--t-tabla);
+  text-decoration: none;
+}
+.leyenda-palabra {
+  font-weight: var(--t-peso-fuerte);
+  overflow-wrap: anywhere;
+}
+.leyenda-cantidad {
+  font-family: var(--t-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.leyenda-linea {
+  grid-column: 2 / -1;
+  color: var(--c-tinta-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  line-height: 1.3;
+}
+@media (hover: hover) {
+  .leyenda-item:hover .leyenda-palabra {
+    text-decoration: underline;
+  }
+}
+.leyenda-item[data-elegido] .leyenda-palabra {
+  font-weight: 750;
+}
+.leyenda-item[data-elegido] .muestra-trama {
+  outline: 2px solid var(--c-tinta);
+  outline-offset: 1px;
+}
+.regla[data-compacta] .leyenda-lista {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--e-3);
+}
+.regla[data-compacta] .leyenda-item {
+  min-height: 1.625rem;
+}
+/* A 320 px (la regla mide menos de 19,5 rem) una sola columna: dos columnas partían «Mal cargadas» y «Duplicadas» (14.10.3). */
+@container regla (max-width: 19.49rem) {
+  .regla[data-compacta] .leyenda-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* La muestra de trama: la misma del tramo, de 16 px (12 en los filtros), con borde de 1 px en tinta. Sirve a la leyenda y a los filtros de la mesa. */
+.muestra-trama {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--c-hoja);
+  border: 1px solid var(--c-tinta);
+}
+.leyenda-item[data-material="falta"] .muestra-trama,
+.muestra-trama[data-material="falta"] {
+  background-image: var(--trama-falta);
+}
+.leyenda-item[data-material="duplicada"] .muestra-trama,
+.muestra-trama[data-material="duplicada"] {
+  background-image: var(--trama-dup);
+}
+.leyenda-item[data-material="mal"] .muestra-trama,
+.muestra-trama[data-material="mal"] {
+  background-color: var(--c-crit-relleno);
+  background-image: var(--tx-roja);
+}
+.leyenda-item[data-material="revisar"] .muestra-trama,
+.muestra-trama[data-material="revisar"] {
+  background-image: var(--trama-rev);
+}
+.leyenda-item[data-material="sinqr"] .muestra-trama,
+.muestra-trama[data-material="sinqr"] {
+  background-image: var(--trama-sinqr);
+  background-size: var(--trama-sinqr-tam);
+}
+.muestra-trama[data-material="sistema"] {
+  border-style: dashed;
+}
+.filtro-opcion .muestra-trama {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.filtro-opcion input:checked + label .muestra-trama {
+  border-color: var(--c-sobre-pleno);
+}
+
+/* ---------- El riel de talones (14.6.4) ----------
+   Una sola fila de ganchos. Con lugar para todas (`marca`): un talón por factura bajo su división de la escala. Si no (`riel`): solo las que no cierran, a paso fijo desde la izquierda, con
+   «y N más» al final. El talón es un enlace; su cuerpo (el objeto) puede torcerse sin mover el anillo de foco, que lo lleva el enlace. */
+.riel {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  margin: var(--e-1) 0 0;
+  padding: 0.625rem 0 0.25rem;
+  /* Con el texto muy agrandado (1.4.4) los talones, que miden en rem, ya no entran en el ancho de la regla: el riel se desplaza sin que la página lo haga. Cada talón es una parada de teclado
+     y el foco lo lleva a la vista, así que no hace falta que el riel sea enfocable. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.riel[data-modo-talones="marca"] {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr));
+}
+.talon,
+.talon-mas {
+  position: relative;
+  display: block;
+  flex: none;
+  color: var(--c-tinta);
+  text-decoration: none;
+}
+.talon {
+  width: var(--fa-talon-paso);
+  /* El cuerpo, el gancho (10 px) y la mitad del globo que cuelga. */
+  height: calc(var(--fa-talon-alto) + 0.75rem);
+}
+.riel[data-modo-talones="marca"] .talon {
+  width: auto;
+}
+/* El tramo de riel (la barra de arriba) y el gancho que baja hasta el cuerpo. Los dibuja cada talón: las barras de talones vecinos se tocan y forman una sola. */
+.talon::after,
+.talon-mas::before {
+  content: "";
+  position: absolute;
+  top: -0.625rem;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: var(--c-tinta);
+}
+.talon::before {
+  content: "";
+  position: absolute;
+  top: -0.625rem;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 1rem;
+  background: var(--c-tinta);
+}
+.talon-cuerpo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  width: var(--fa-talon-ancho);
+  height: var(--fa-talon-alto);
+  margin: 0.3125rem auto 0;
+  padding: 1rem 0.25rem 0.5rem;
+  overflow: hidden;
+  background-color: var(--c-hoja);
+  border: var(--b-control) solid var(--c-tinta);
+  border-radius: var(--r-chapa);
+  box-shadow: var(--s-pieza);
+  color: var(--c-tinta);
+  transform-origin: 50% -0.5rem; /* gira desde el gancho */
+  transition:
+    rotate var(--m-medio) var(--m-curva-resorte),
+    translate var(--m-medio) var(--m-curva);
+}
+/* El agujero del gancho. */
+.talon-cuerpo::before {
+  content: "";
+  position: absolute;
+  top: 0.1875rem;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  background: var(--c-papel);
+  border: var(--b-control) solid var(--c-tinta);
+  border-radius: var(--r-redondo);
+}
+.talon[data-cierra="true"] .talon-cuerpo {
+  border-top: 3px solid var(--obj-franja);
+}
+.talon[data-material="falta"] .talon-cuerpo {
+  background-image: var(--trama-falta);
+}
+.talon[data-material="duplicada"] .talon-cuerpo {
+  background-image: var(--trama-dup);
+}
+.talon[data-material="mal"] .talon-cuerpo {
+  background-color: var(--c-crit-relleno);
+  background-image: var(--trama-mal);
+  border-color: var(--c-crit-relleno);
+}
+.talon[data-material="revisar"] .talon-cuerpo {
+  background-image: var(--trama-rev);
+}
+.talon[data-material="sinqr"] .talon-cuerpo {
+  background-image: var(--trama-sinqr);
+  background-size: var(--trama-sinqr-tam);
+}
+/* Cuelgan torcidos los que no cierran (por posición, no al azar). */
+.talon:not([data-cierra="true"]):nth-child(3n + 1) .talon-cuerpo {
+  rotate: -4deg;
+}
+.talon:not([data-cierra="true"]):nth-child(3n + 2) .talon-cuerpo {
+  rotate: 3deg;
+}
+.talon:not([data-cierra="true"]):nth-child(3n) .talon-cuerpo {
+  rotate: -2deg;
+}
+.talon:focus-visible .talon-cuerpo {
+  rotate: 0deg;
+  translate: 0 -2px;
+  box-shadow: var(--s-flotante);
+}
+@media (hover: hover) {
+  .talon:hover .talon-cuerpo {
+    rotate: 0deg;
+    translate: 0 -2px;
+    box-shadow: var(--s-flotante);
+  }
+}
+.talon:active .talon-cuerpo {
+  translate: 0 1px;
+}
+.talon:focus-visible,
+.talon-mas:focus-visible {
+  position: relative;
+  z-index: 2;
+}
+/* La letra del comprobante en un recuadro y su número en una placa lisa, en un solo renglón. */
+.talon-letra {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--c-hoja);
+  border: var(--b-control) solid currentColor;
+  font-family: var(--t-familia-titulo);
+  font-stretch: var(--t-ancho-cifra);
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1;
+}
+/* El número va siempre en una placa lisa (sin grano ni trama detrás, reglas 8 y 14.6.4): opaca, con su propio borde de 1 px, así se ve como una pieza aparte y no como texto sobre el rayado
+   (T16, ronda 1: la de papel era del mismo color que el talón y la roja del mismo rojo, y parecía no haber placa). */
+.talon-numero {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.125rem 0.1875rem;
+  background: var(--c-hoja);
+  border: 1px solid var(--c-tinta);
+  color: var(--c-tinta);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.talon[data-material="duplicada"] .talon-numero,
+.talon[data-material="revisar"] .talon-numero {
+  background: var(--c-aten-fondo);
+  border-color: var(--c-aten-relleno);
+  color: var(--c-aten);
+}
+.talon[data-material="mal"] .talon-numero,
+.talon[data-material="sinqr"] .talon-numero {
+  background: var(--c-crit-relleno);
+  border-color: var(--c-sobre-solido);
+  color: var(--c-sobre-solido);
+}
+/* Solo el talón «sin QR» dibuja un QR, tachado: ese es el dato. */
+.talon-qr {
+  position: absolute;
+  top: 1.25rem;
+  right: 0.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--c-crit);
+}
+/* «×2» y «a mano» sobre el borde derecho. */
+.talon-cuerpo .placa {
+  position: absolute;
+  top: 1.125rem;
+  right: -1px;
+  padding: 0 0.25rem;
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.placa--aten {
+  --placa-fondo: var(--c-aten-fondo);
+  --placa-tinta: var(--c-aten);
+  --placa-borde: var(--c-aten-relleno);
+}
+.placa--crit {
+  --placa-fondo: var(--c-crit-relleno);
+  --placa-tinta: var(--c-sobre-solido);
+  --placa-borde: var(--c-sobre-solido);
+}
+/* El globo: 22 px con el número de fila de la mesa, apoyado en el borde de abajo del talón. Es de papel como el talón y lleva el color de su material. */
+.talon-globo {
+  position: absolute;
+  top: calc(0.3125rem + var(--fa-talon-alto) - 0.6875rem);
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  padding-inline: 0.1875rem;
+  translate: -50% 0;
+  background: var(--obj-hoja);
+  border: var(--b-control) solid var(--globo-borde, var(--obj-tinta));
+  border-radius: var(--r-redondo);
+  color: var(--obj-tinta);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 700;
+  line-height: 1;
+}
+.talon[data-cierra="true"] {
+  --globo-borde: var(--obj-franja);
+}
+.talon[data-material="duplicada"],
+.talon[data-material="revisar"] {
+  --globo-borde: var(--obj-aten-relleno);
+}
+.talon[data-material="mal"],
+.talon[data-material="sinqr"] {
+  --globo-borde: var(--obj-crit-relleno);
+}
+/* El talón «y N más»: con forma de talón, sin papel ni QR, con borde punteado. Lleva a la mesa filtrada. */
+.talon-mas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--fa-talon-ancho);
+  height: var(--fa-talon-alto);
+  margin: 0.3125rem calc((var(--fa-talon-paso) - var(--fa-talon-ancho)) / 2) 0;
+  padding: var(--e-1);
+  background: var(--c-hoja);
+  border: var(--b-control) dashed var(--c-control);
+  border-radius: var(--r-chapa);
+  font-family: var(--t-mono);
+  font-size: var(--t-chico);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.talon-mas::before {
+  top: -0.9375rem;
+  right: auto;
+  left: calc((var(--fa-talon-ancho) - var(--fa-talon-paso)) / 2);
+  width: var(--fa-talon-paso);
+}
+@media (hover: hover) {
+  .talon-mas:hover {
+    background: var(--c-papel-2);
+    border-style: solid;
+  }
+}
+
+/* «Ver los datos en una tabla»: la alternativa accesible de la regla (el `details` es de `componentes.css`; va después de la llamada, ver `index.html`). */
+.ver-tabla table {
+  width: 100%;
+  margin-top: var(--e-2);
+  border-collapse: collapse;
+  font-size: var(--t-tabla);
+}
+.ver-tabla caption {
+  padding-bottom: var(--e-1);
+  color: var(--c-tinta-3);
+  font-size: var(--t-rotulo);
+  text-align: left;
+}
+.ver-tabla th,
+.ver-tabla td {
+  padding: var(--e-1) var(--e-3) var(--e-1) 0;
+  border-bottom: 1px solid var(--c-filete);
+  text-align: left;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ver-tabla thead th {
+  color: var(--c-tinta-3);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ver-tabla tbody th {
+  font-weight: var(--t-peso-fuerte);
+}
+
+/* El sello de goma «Conciliado»: lo único que se estampa sobre la regla, y no lleva ninguna cantidad. Aparece cuando la mordaza ocupa toda la caja. */
+.sello-goma {
+  position: absolute;
+  top: 50%;
+  right: 1.5rem;
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  margin: 0;
+  padding: 0.375rem 0.875rem 0.3125rem;
+  translate: 0 -50%;
+  rotate: -4deg;
+  border: 3px solid currentColor;
+  outline: 1.5px solid currentColor;
+  outline-offset: 3px;
+  color: var(--c-sobre-pleno);
+  font-family: var(--t-familia-titulo);
+  font-stretch: var(--t-ancho-cifra);
+  font-size: 2rem;
+  font-weight: var(--t-peso-cifra);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.sello-bajada {
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-stretch: 100%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.regla[data-compacta] .sello-goma {
+  right: 0.75rem;
+  font-size: 1.5rem;
+}
+.regla[data-compacta] .sello-bajada {
+  display: none;
+}
+/* Con la regla compacta, «Cierran de 21» va en un renglón si entra (si no, pasa a otro): la caja es más baja y la cifra necesita el lugar. */
+.regla[data-compacta] :is(.mordaza-palabra, .mordaza-de) {
+  display: inline-block;
+}
+.regla[data-compacta] .regla-cota {
+  letter-spacing: 0;
+}
+
+/* La caja sin cruce (sin registro o sin facturas): una placa con lo que falta, debajo de la cota. */
+.regla-vacio {
+  margin-top: 0;
+}
+
+/* ---------- La llamada ① «Acción del día» (14.7) ----------
+   Una nota de hoja lisa con sombra dura de 2 px, debajo del riel. Habla de copiar y completar datos para volver a cruzar; nunca de preparar la carga en el sistema (14.7.4). */
+.llamada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-1) var(--e-4);
+  box-sizing: border-box;
+  width: min(100%, 46rem);
+  padding: var(--e-3) var(--e-4);
+  background: var(--c-hoja);
+  border: var(--b-fuerte) solid var(--c-tinta);
+  box-shadow: 2px 2px 0 var(--c-tinta);
+}
+.llamada-paso {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  line-height: 1.4;
+}
+.llamada-paso strong {
+  margin-right: 0.25rem;
+  font-weight: 700;
+}
+.globo {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  margin-right: 0.375rem;
+  padding-inline: 0.375rem;
+  vertical-align: -0.3125rem;
+  white-space: nowrap;
+  background: var(--c-hoja);
+  border: var(--b-control) solid var(--c-tinta);
+  border-radius: var(--r-redondo);
+  color: var(--c-tinta);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 700;
+  line-height: 1;
+}
+.llamada .boton {
+  grid-column: 2;
+  grid-row: 1;
+  white-space: nowrap;
+}
+/* El primer paso (copiar) es el botón primario de tinta; los que destraban la regla (quitar copias, cruzar el registro, completar a mano) son del campo pleno (14.5.1). */
+.llamada .boton-pleno[data-paso="copiar"] {
+  --_fondo: var(--c-tinta);
+  --_texto: var(--c-sobre-tinta);
+  --_borde: var(--c-tinta-borde);
+  --_hover: var(--c-tinta-hover);
+}
+.llamada-siguientes,
+.llamada-nota,
+.llamada-enlace {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.llamada-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-2);
+}
+.llamada-nota .icono {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: 0.1875rem;
+}
+/* Nada pendiente: un renglón con la salida. */
+.llamada-nada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-4);
+  box-sizing: border-box;
+  width: min(100%, 46rem);
+  margin: 0;
+  padding: var(--e-3) var(--e-4);
+  background: var(--c-hoja);
+  border: var(--b-fuerte) solid var(--c-tinta);
+}
+@container cruce (max-width: 44.99rem) {
+  .llamada {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e-1);
+    padding: var(--e-2) var(--e-3);
+  }
+  .llamada-paso {
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  /* El globo ahora dice «1 de 4»: con la letra de 12 px se ajusta (relleno y separación) para que la llamada no gane un renglón y siga por encima de la barra inferior a 360 × 800. */
+  .globo {
+    margin-right: 0.25rem;
+    padding-inline: 0.1875rem;
+    letter-spacing: -0.06em;
+  }
+  .llamada-paso strong {
+    margin-right: 0;
+  }
+  .llamada .boton {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    min-height: var(--alto-tactil);
+    white-space: normal;
+  }
+  .llamada-nada .boton {
+    width: 100%;
+  }
+}
+
+/* ---------- La antigüedad, plegada bajo la llamada (14.6.8) ---------- */
+.antiguedad-plegada > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--alto-control);
+  color: var(--c-pleno-texto);
+  font-size: var(--t-tabla);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.antiguedad-plegada > summary::-webkit-details-marker {
+  display: none;
+}
+.antiguedad-plegada > summary::before,
+.cajon-seccion > summary::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: 0.125rem 0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: -45deg;
+  transition: rotate var(--m-medio) var(--m-curva);
+}
+.antiguedad-plegada[open] > summary::before,
+.cajon-seccion[open] > summary::before {
+  rotate: 45deg;
+}
+@media (hover: hover) {
+  .antiguedad-plegada > summary:hover {
+    text-decoration: underline;
+  }
+}
+.antiguedad-plegada .antiguedad-cuerpo {
+  display: grid;
+  gap: var(--e-2);
+  margin-left: 0.25rem;
+  padding: var(--e-1) 0 var(--e-3) var(--e-4);
+  border-left: 1px solid var(--c-filete-medio);
+}
+.antiguedad-plegada .antiguedad-campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--e-2) var(--e-4);
+}
+.antiguedad-plegada .campo-barra {
+  display: grid;
+  gap: var(--e-1);
+  min-width: 0;
+}
+.antiguedad-plegada .campo-barra label {
+  color: var(--c-tinta-2);
+  font-size: var(--t-chico);
+  font-weight: 600;
+}
+.antiguedad-plegada .campo-barra-dias input {
+  width: 7rem;
+}
+.antiguedad-plegada .nota {
+  max-width: 62ch;
+  margin: 0;
+}
+.antiguedad-plegada .nota:empty {
+  display: none;
+}
+
+/* ---------- La mesa de cruce (14.10.3) ----------
+   Una ficha con sus filtros y una tabla de cuatro columnas (recibida · estado · diferencia · sistema). Las que cierran se pliegan en un renglón. Por debajo de 45 rem del interior, cada fila es
+   una tarjeta (mismo DOM). El precinto de 6 px de la izquierda lleva la trama del material. */
+.mesa .ventana-interior {
+  gap: var(--e-3);
+  padding: 0;
+}
+.mesa .tabla-envoltorio {
+  overflow: visible;
+}
+.barra-mesa {
+  align-items: flex-start;
+}
+.barra-mesa .filtros {
+  flex: 1 1 0;
+}
+.barra-mesa .boton-exportar {
+  flex: none;
+}
+.filtro-aparte {
+  margin-left: var(--e-3);
+}
+.filtro-aparte::before {
+  content: "";
+  position: absolute;
+  top: 15%;
+  bottom: 15%;
+  left: calc(-1 * var(--e-2) - 1px);
+  width: 1px;
+  background: var(--c-control);
+}
+/* Desde 64 rem «Exportar CSV» está en la cabecera de la lámina; el de la mesa es solo del celular y la tableta (14.10.3). Sigue en el DOM (el código lo cablea) pero no se ve ni se enfoca. */
+@media (min-width: 64rem) {
+  .barra-mesa .boton-exportar {
+    display: none;
+  }
+}
+@container ventana (max-width: 44.99rem) {
+  .barra-mesa {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .barra-mesa .filtros {
+    flex: none;
+  }
+  .barra-mesa .boton-exportar {
+    align-self: flex-start;
+    order: -1;
+    min-height: var(--alto-tactil);
+  }
+}
+
+.tabla-cruce {
+  display: block;
+  width: 100%;
+  font-size: var(--t-tabla);
+  line-height: 1.4;
+}
+.tabla-cruce thead,
+.tabla-cruce tbody {
+  display: block;
+}
+.tabla-cruce tr {
+  display: grid;
+  /* La etiqueta de estado entra en un renglón (la columna del medio es un poco más ancha que la de `--fa-mesa-cols`). */
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 13.5rem) minmax(7.5rem, 13rem) minmax(0, 1fr);
+  column-gap: var(--e-3);
+  align-items: start;
+}
+.tabla-cruce thead tr {
+  border-bottom: var(--b-fuerte) solid var(--c-tinta);
+}
+.tabla-cruce th {
+  padding: var(--e-2) 0;
+  color: var(--c-tinta-3);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-align: left;
+  text-transform: uppercase;
+}
+.tabla-cruce thead tr,
+.tabla-cruce tbody tr {
+  padding-inline: var(--e-4);
+}
+.tabla-cruce tbody tr {
+  position: relative;
+  min-height: 2.875rem;
+  padding-block: var(--e-3);
+  border-bottom: 1px solid var(--c-filete);
+}
+.tabla-cruce td {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* El precinto: 6 px a la izquierda con la trama del material. Las que cierran no llevan nada. */
+.tabla-cruce tbody tr::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+}
+/* Color e imágenes por separado: el abreviado `background: color var(--trama)` es inválido cuando la trama es una lista de varias capas («duplicada» y «mal cargada» eran justo las dos que no
+   mostraban precinto). */
+.tabla-cruce tbody tr[data-material]::before {
+  background-color: var(--c-hoja);
+  border-right: 1px solid var(--c-tinta);
+}
+.tabla-cruce tbody tr[data-material="falta"]::before {
+  background-image: var(--trama-falta);
+}
+.tabla-cruce tbody tr[data-material="duplicada"]::before {
+  background-image: var(--trama-dup);
+}
+.tabla-cruce tbody tr[data-material="mal"]::before {
+  background-color: var(--c-crit-relleno);
+  background-image: var(--tx-roja);
+}
+.tabla-cruce tbody tr[data-material="revisar"]::before {
+  background-image: var(--trama-rev);
+}
+.tabla-cruce tbody tr[data-material="sinqr"]::before {
+  background-image: var(--trama-sinqr);
+  background-size: var(--trama-sinqr-tam);
+}
+.tabla-cruce tbody tr[data-material="cierra"]::before {
+  background: none;
+  border-right: 0;
+}
+@media (hover: hover) {
+  .tabla-cruce tbody tr:hover {
+    background: var(--c-papel-2);
+  }
+}
+/* Recibida: el globo con el número de fila (es el enlace al cajón y se estira a toda la fila), el comprobante, el CUIT y la fecha, y el importe. */
+.tabla-cruce .m-recibida {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--e-2);
+  align-items: baseline;
+}
+.mesa-numero {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: 0.25rem;
+  background: var(--c-hoja);
+  border: var(--b-control) solid var(--c-tinta);
+  border-radius: var(--r-redondo);
+  color: var(--c-tinta);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+.mesa-numero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.mesa-numero:focus-visible {
+  outline-offset: 2px;
+}
+.m-recibida .linea-1 {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: var(--t-peso-fuerte);
+  overflow-wrap: anywhere;
+}
+.m-recibida .linea-2 {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--c-tinta-2);
+  font-size: var(--t-chico);
+}
+.m-recibida .num {
+  grid-column: 3;
+  grid-row: 1;
+  font-family: var(--t-mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tabla-cruce .codigo {
+  font-size: 0.9em;
+}
+.m-estado .etiqueta-estado {
+  white-space: normal;
+}
+/* Diferencia: la cota. «$ 180,00» en placa roja; «sin línea en el registro» en el crítico; lo que cierra, en tinta. */
+.cota-dif {
+  display: inline-block;
+  font-family: var(--t-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 600;
+}
+.tabla-cruce tr[data-concilia="otro-importe"] .cota-dif {
+  padding: 0.0625rem 0.375rem;
+  background: var(--c-crit-relleno);
+  color: var(--c-sobre-solido);
+}
+.tabla-cruce tr:is([data-concilia="falta"], [data-concilia="revisar"]) .cota-dif {
+  color: var(--c-crit);
+  font-family: var(--t-familia);
+  font-weight: 600;
+}
+.tabla-cruce tr[data-concilia="ya-cargada"] .cota-dif {
+  color: var(--c-tinta-2);
+}
+/* Sistema: «línea 3» en una placa de tinta enlazada, el comprobante del renglón y su importe. */
+.linea-sistema {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 0.375rem;
+  background: var(--c-tinta);
+  color: var(--c-sobre-tinta);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 600;
+  text-decoration: none;
+}
+.m-sistema .detalle-pago {
+  display: block;
+  color: var(--c-tinta-2);
+  font-size: var(--t-chico);
+}
+.m-sistema .num {
+  display: block;
+  font-family: var(--t-mono);
+  font-weight: 600;
+}
+.tabla-cruce .sin-dato {
+  color: var(--c-tinta-3);
+}
+.tabla-cruce .linea-sistema {
+  position: relative;
+  z-index: 1;
+}
+
+/* Tarjetas: cada fila es una hoja con la cabeza de 1,5 px en tinta. Los rótulos de columna salen de `data-etiqueta` (mismo DOM). */
+@container interior (max-width: 44.99rem) {
+  .tabla-cruce thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mesa .ventana-interior {
+    padding: var(--e-3);
+  }
+  .tabla-cruce tbody {
+    display: grid;
+    gap: var(--e-3);
+  }
+  .tabla-cruce tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--e-2);
+    padding: var(--e-3) var(--e-3) var(--e-3) calc(var(--e-3) + 6px);
+    background: var(--c-hoja);
+    border: 1px solid var(--c-filete-medio);
+    border-top: var(--b-fuerte) solid var(--c-tinta);
+  }
+  .tabla-cruce tbody tr::before {
+    top: -1px;
+    bottom: -1px;
+    left: -1px;
+  }
+  .tabla-cruce td:is(.m-diferencia, .m-sistema)::before {
+    content: attr(data-etiqueta);
+    display: block;
+    color: var(--c-tinta-3);
+    font-family: var(--t-mono);
+    font-size: var(--t-rotulo);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .tabla-cruce td.m-diferencia:empty {
+    display: none;
+  }
+}
+
+/* Las que cierran (y las líneas del registro sin factura) se pliegan en un renglón. */
+.mesa-plegadas,
+.mesa-sistema {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-2);
+  min-height: 2.75rem;
+  margin: 0;
+  padding: var(--e-2) var(--e-4);
+  background: var(--c-papel-2);
+  border-top: 1px solid var(--c-filete-medio);
+  color: var(--c-tinta-2);
+  font-size: var(--t-tabla);
+}
+.mesa-plegadas {
+  border-left: 4px solid var(--c-pleno);
+}
+.mesa-plegadas a,
+.mesa-sistema a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  color: var(--c-pleno-texto);
+  font-weight: 600;
+}
+.mesa .mas-filas {
+  display: flex;
+  align-items: center;
+  padding: var(--e-3) var(--e-4);
+  border-top: 1px solid var(--c-filete);
+}
+.mesa .vacio-pieza {
+  margin: var(--e-4);
+}
+@container interior (max-width: 44.99rem) {
+  .mesa-plegadas,
+  .mesa-sistema {
+    padding-inline: var(--e-3);
+  }
+}
+
+/* ---------- El resumen en texto (14.10.3) ----------
+   Conserva los bloques de hoy con sus `id`: es la alternativa en texto y el destino de los enlaces «Ver detalle». */
+.resultado-resumen {
+  display: grid;
+  gap: var(--e-4);
+}
+@container ventana (min-width: 44rem) {
+  .resultado-resumen {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+.protagonista {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-2);
+  min-width: 0;
+  padding: var(--e-2) var(--e-4);
+  border-left: 6px solid var(--tono-r, var(--c-neutro-r));
+}
+.protagonista:empty {
+  display: none;
+}
+.rotulo-resultado {
+  color: var(--c-tinta-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cifra-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--e-1) var(--e-2);
+  margin: 0;
+}
+.cifra {
+  font-family: var(--t-familia-titulo);
+  font-stretch: var(--t-ancho-cifra);
+  font-size: var(--t-cifra);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: var(--t-peso-cifra);
+  line-height: 1;
+}
+.cifra-unidad {
+  font-size: var(--t-h2);
+  font-weight: var(--t-peso-fuerte);
+  line-height: 1.25;
+}
+.icono-grande {
+  align-self: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--c-ok);
+}
+.montos {
+  margin: 0;
+  font-size: var(--t-h3);
+  font-weight: var(--t-peso-fuerte);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.montos .monto,
+.cifra-ademas .monto {
+  white-space: nowrap;
+}
+.mensaje-resultado {
+  margin: 0;
+  color: var(--c-tinta-2);
+}
+.cifra-ademas {
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow-wrap: anywhere;
+}
+.cifra-ademas strong {
+  color: var(--c-tinta);
+}
+.protagonista[data-variante="sin-lecturas"] .cifra {
+  color: var(--c-tinta-2);
+}
+.protagonista[aria-busy="true"] .cifra {
+  opacity: 0.5;
+}
+.siguiente-paso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-2);
+}
+.siguiente-paso h4,
+.atencion h4 {
+  font-size: var(--t-h3);
+  font-weight: var(--t-peso-fuerte);
+}
+.siguiente-paso p {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--c-tinta-2);
+}
+body[data-conciliado] #siguiente-paso {
+  display: none;
+}
+body:not([data-conciliado]) #concilia-resumen {
+  display: none;
+}
+.atencion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  min-width: 0;
+}
+.atencion ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atencion li,
+.atencion-item {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--alto-tactil);
+  padding: var(--e-1) var(--e-2);
+  border-top: 1px solid var(--c-filete);
+  font-size: var(--t-tabla);
+  line-height: 1.3;
+}
+.atencion li:first-child {
+  border-top: 0;
+}
+.atencion li > .icono {
+  color: var(--tono-t, var(--c-tinta-2));
+}
+.atencion-nada .icono {
+  color: var(--c-ok);
+}
+.atencion-cifra {
+  min-width: 1.5ch;
+  font-size: var(--t-h3);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.atencion-texto {
+  flex: 1;
+  min-width: 0;
+}
+.atencion .atencion-accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  min-width: var(--alto-tactil);
+  min-height: var(--alto-tactil);
+  margin-left: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--c-pleno-texto);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.atencion-accion .icono {
+  width: 1rem;
+  height: 1rem;
+}
+@container interior (max-width: 39.99rem) {
+  .atencion-extra,
+  .accion-extra {
+    display: none;
+  }
+}
+.linea-menor {
+  margin: 0;
+  color: var(--c-tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- La entrada de Cruce (14.11.1): una pieza por vez ----------
+   `arrancarEntrada` pone `data-entrada` en la lámina y `data-pausa` hasta que cargan las letras o pasan 450 ms. En `completa` (la primera vez de la sesión): una tapa del color de la mordaza
+   cubre la zona, así la mordaza ocupa toda la regla y los tambores dicen el total; primero la tapa se achica hasta la medida (150 a 810 ms) mientras los tambores cuentan; recién después caen
+   los talones (810 a 1.010 ms). La geometría ya es la final desde el cuadro cero: solo se mueven la tapa (`scaleX`), el canto y el cursor (`translate`) y los talones (`rotate`). Después queda
+   fija. En `quieta` (movimiento reducido o «Sin animaciones»), `breve` y `fija` no hay nada de esto, y con `data-pausa` las animaciones esperan en su primer cuadro. */
+.regla-zona::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 calc(-1 * var(--b-caja)); /* cubre también el hueco del canto, que se va con el cursor */
+  z-index: 2;
+  background-color: var(--c-pleno);
+  background-image: var(--tx-pleno);
+  background-size: auto, 48px 48px, 48px 48px;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+  visibility: hidden;
+}
+@property --tambor-valor {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@keyframes tapa-abre {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes canto-sigue {
+  from {
+    translate: calc((1 - var(--cierran, 0)) * (100cqi - 6px)) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes talon-cae {
+  from {
+    translate: 0 -6px;
+    rotate: 0deg;
+  }
+}
+@keyframes tambor-cuenta {
+  from {
+    --tambor-valor: var(--desde, 0);
+  }
+  to {
+    --tambor-valor: var(--d, 0);
+  }
+}
+@property --cuenta {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+/* La cuenta de la primera entrada: del total a lo que cierra, calculado de `--n` y `--cierran` (la regla ya trae las dos). */
+@keyframes odometro-cuenta {
+  from {
+    --cuenta: var(--n, 0);
+  }
+  to {
+    --cuenta: round(var(--cierran, 0) * var(--n, 0));
+  }
+}
+@keyframes tambor-pliega {
+  to {
+    max-width: 0;
+    opacity: 0;
+  }
+}
+.lamina[data-entrada="completa"] .regla[data-estado="medida"] {
+  --entrada-demora: 150ms;
+  --entrada-dura: 660ms;
+}
+.lamina[data-entrada="completa"] .regla[data-estado="medida"] .regla-zona::after {
+  visibility: visible;
+  animation: tapa-abre var(--entrada-dura) var(--m-curva) var(--entrada-demora) both;
+}
+.lamina[data-entrada="completa"] .regla[data-estado="medida"] :is(.regla-canto, .regla-cursor) {
+  animation: canto-sigue var(--entrada-dura) var(--m-curva) var(--entrada-demora) both;
+}
+/* La lectura del cursor, la cota y los números de los tramos aparecen en los últimos 120 ms del gesto. */
+.lamina[data-entrada="completa"] .regla[data-estado="medida"] :is(.escala-lectura, .regla-cota, .tramo-placa) {
+  animation: aparece 120ms linear calc(var(--entrada-demora) + var(--entrada-dura) - 120ms) both;
+}
+/* Los tambores cuentan del total hasta lo que cierra, al paso de la mordaza: el valor final queda siempre como texto y el contador solo lo dibuja mientras gira. */
+.odometro[data-rodando="si"] .tambor {
+  position: relative;
+  color: transparent;
+  --tambor-valor: var(--d, 0);
+}
+.odometro[data-rodando="si"] .tambor::after {
+  content: counter(tambor);
+  counter-reset: tambor var(--tambor-valor);
+  position: absolute;
+  inset: 0;
+  color: var(--c-sobre-pleno);
+  animation: tambor-cuenta var(--entrada-dura, 660ms) var(--m-curva) var(--entrada-demora, 0ms) both;
+}
+/* La primera vez que se ve Cruce los tambores todavía no reciben el total como punto de partida (`cierranAntes` ya vale lo que cierra cuando la lámina estaba oculta): la entrada cuenta con
+   un solo contador sobre el número, del total a lo que cierra, y los tambores esperan a que termine. */
+.lamina[data-entrada="completa"] .regla[data-estado="medida"] .odometro:not([data-rodando="si"]) {
+  position: relative;
+}
+.lamina[data-entrada="completa"] .regla[data-estado="medida"] .odometro:not([data-rodando="si"]) .tambor {
+  color: transparent;
+}
+.lamina[data-entrada="completa"] .regla[data-estado="medida"] .odometro:not([data-rodando="si"])::after {
+  content: counter(cuenta);
+  counter-reset: cuenta var(--cuenta);
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  color: var(--c-sobre-pleno);
+  letter-spacing: normal;
+  animation: odometro-cuenta var(--entrada-dura) var(--m-curva) var(--entrada-demora) both;
+}
+.odometro[data-rodando="si"] .tambor[data-plegado] {
+  display: inline-block;
+  max-width: 1.2ch;
+  overflow: hidden;
+  animation: tambor-pliega 120ms linear calc(var(--entrada-demora, 0ms) + var(--entrada-dura, 660ms)) both;
+}
+/* Los talones que no cierran caen 6 px y se tuercen, escalonados: el escalón se achica para terminar a los 1.010 ms aunque sean muchos. */
+.lamina[data-entrada="completa"] .talon:not([data-cierra="true"]) .talon-cuerpo {
+  animation: talon-cae 140ms var(--m-curva-resorte) calc(810ms + var(--i, 0) * min(20ms, 60ms / var(--n, 1))) backwards;
+}
+.lamina[data-entrada="completa"][data-pausa] .regla *,
+.lamina[data-entrada="completa"][data-pausa] .regla *::before,
+.lamina[data-entrada="completa"][data-pausa] .regla *::after {
+  animation-play-state: paused;
+}
+
+/* ---------- La regla viva (14.11.2): cuando un paso cambia la medida no se rearma, se mueve ----------
+   Los tramos que se achican lo hacen en cadena (140 ms entre uno y otro, en el orden de la regla) con una transición del ancho; la mordaza, que ocupa lo que queda libre, crece con ellos y
+   se lleva el canto y el cursor. Después se estampa «Conciliado», y solo si la lámina ya está quieta (con la entrada en marcha o con una dirección abierta de golpe, aparece estampado). */
+.regla:not([data-escena="base"]) .regla-zona {
+  transition: flex-basis 900ms var(--m-curva);
+}
+.regla:not([data-escena="base"]) .regla-zona .tramo {
+  transition: flex-grow 900ms var(--m-curva);
+}
+.regla:not([data-escena="base"]) .regla-zona .tramo:nth-child(2) {
+  transition-delay: 140ms;
+}
+.regla:not([data-escena="base"]) .regla-zona .tramo:nth-child(3) {
+  transition-delay: 280ms;
+}
+.regla:not([data-escena="base"]) .regla-zona .tramo:nth-child(4) {
+  transition-delay: 420ms;
+}
+.regla:not([data-escena="base"]) .regla-zona .tramo:nth-child(5) {
+  transition-delay: 560ms;
+}
+.regla:not([data-escena="base"]) .escala-lectura {
+  transition: left 900ms var(--m-curva);
+}
+@keyframes sello-estampa {
+  from {
+    opacity: 0;
+    scale: 1.3;
+    rotate: 0deg;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: -4deg;
+  }
+}
+.lamina[data-entrada="fija"] .regla[data-estado="conciliado"] .sello-goma:not([hidden]) {
+  animation: sello-estampa var(--m-lento) var(--m-curva-resorte) 1240ms both;
+}
+
+/* ---------- Colores forzados (contraste alto de Windows) ----------
+   La mordaza pasa a `Highlight` con `HighlightText`; cada pieza conserva su filete y la placa con su palabra o su número (las tramas ya se quitaron en `tokens-facturas.css`). */
+@media (forced-colors: active) {
+  .mordaza,
+  .regla-zona::after {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    background-image: none;
+    color: HighlightText;
+  }
+  .mordaza-rotulo,
+  .sello-goma {
+    color: HighlightText;
+  }
+  .regla-canto {
+    background: CanvasText;
+  }
+  .regla-zona .tramo,
+  .talon-cuerpo {
+    border-color: CanvasText;
+  }
+  /* Los tramos y las muestras de la leyenda conservan su trama (en `CanvasText`, ver `tokens-facturas.css`): sin `forced-color-adjust: none` el navegador descarta los degradados. La placa con el
+     número vuelve a los colores del sistema. */
+  .regla-zona .tramo[data-material],
+  .leyenda-item[data-material] .muestra-trama,
+  .muestra-trama[data-material] {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border-color: CanvasText;
+    color: CanvasText;
+  }
+  .regla-zona .tramo .tramo-placa {
+    forced-color-adjust: auto;
+  }
+  /* Los talones también conservan su trama (la de `tokens-facturas.css`, en `CanvasText`): si no, los seis materiales quedaban idénticos y solo el globo los distinguía. Letra y número vuelven a los
+     colores del sistema, en placa lisa. */
+  .talon[data-material] .talon-cuerpo {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border-color: CanvasText;
+    color: CanvasText;
+  }
+  .talon[data-material] .talon-cuerpo :is(.talon-letra, .talon-numero, .placa) {
+    forced-color-adjust: auto;
+  }
+  /* La cota perdía su línea (era un degradado, que el modo de colores forzados descarta): ahora es un borde, que sí se conserva. */
+  .regla-cota::before,
+  .regla-cota::after {
+    height: 0.3125rem;
+    margin-top: 0.375rem;
+    background: none;
+    border-top: 1.5px solid CanvasText;
+  }
+  .regla-cota::before {
+    border-left-color: CanvasText;
+  }
+  .regla-cota::after {
+    border-right-color: CanvasText;
+  }
+  .regla-zona .tramo[data-elegido] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+    box-shadow: none;
+  }
+  .tabla-cruce tbody tr[data-material]::before {
+    background-color: CanvasText;
+    background-image: none;
+  }
+  .tabla-cruce tbody tr[data-material="cierra"]::before {
+    background: none;
+  }
+}
+
+/* Texto muy agrandado (1.4.4, T16 ronda 1): en el interior de la mesa de menos de 14 rem el importe, que no se parte, puede partirse en lugar de ensanchar la página. */
+@container interior (max-width: 13.99rem) {
+  .m-recibida .num {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

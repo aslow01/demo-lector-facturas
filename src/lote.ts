@@ -9,6 +9,8 @@ export interface ResultadoLote {
   /** Filas que `agregar` dijo haber sumado: se cuentan aquí, nunca como diferencia con el tamaño de la planilla. */
   agregadas: number;
   cancelado: boolean;
+  /** Archivos cuya lectura falló (formato no admitido, vacío, demasiado grande...): su motivo queda en la fila que `agregar` arma. */
+  sinLeer: number;
 }
 
 export interface OpcionesLote<A, R> {
@@ -23,7 +25,7 @@ export interface OpcionesLote<A, R> {
 }
 
 export async function procesarLote<A, R>(archivos: readonly A[], o: OpcionesLote<A, R>): Promise<ResultadoLote> {
-  const resultado: ResultadoLote = { procesados: 0, agregadas: 0, cancelado: false };
+  const resultado: ResultadoLote = { procesados: 0, agregadas: 0, cancelado: false, sinLeer: 0 };
   for (const [i, archivo] of archivos.entries()) {
     if (o.cancelado()) {
       resultado.cancelado = true;
@@ -40,6 +42,7 @@ export async function procesarLote<A, R>(archivos: readonly A[], o: OpcionesLote
       resultado.cancelado = true;
       break;
     }
+    if (!lectura.ok) resultado.sinLeer++;
     resultado.agregadas += o.agregar(archivo, lectura);
     resultado.procesados++;
     await o.ceder();

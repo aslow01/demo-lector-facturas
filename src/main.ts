@@ -29,6 +29,7 @@ import {
   LIMITE_BYTES,
   conciliar,
   filasCargadasDosVeces,
+  lineasLeidas,
   partesClaveRepetida,
   describirDesgloseIlegible,
   describirEncabezadosDuplicados,
@@ -40,13 +41,14 @@ import {
   lineaMenor,
   resumenConciliacion,
   type Conciliacion,
+  FILTROS_CON_CONTEO,
   type FiltroFilas,
   type LecturaRegistro,
 } from "./conciliacion.ts";
 import { aCsv } from "./csv.ts";
 import { formatearCuit } from "./cuit.ts";
-import { confirmacionPermitida } from "./confirmacion.ts";
-import { crearEtiqueta, hijo, marcaSinDato, pintarMensaje, textoDeAccion, type TonoMensaje } from "./dom.ts";
+import { conConfirmacion as confirmarAccion } from "./confirmar-accion.ts";
+import { crearEtiqueta, elemento, hijo, marcaSinDato, pintarMensaje, textoDeAccion, type TonoMensaje } from "./dom.ts";
 import {
   CAMPOS_DESGLOSE,
   conDesgloseDelRegistro,
@@ -57,16 +59,22 @@ import {
   textoOrigenDesglose,
   type CampoDesglose,
 } from "./desglose.ts";
-import { esFilaDeEjemplo, generarEjemplosCompletos, registroEjemploCompleto } from "./ejemplos.ts";
+import {
+  CAMPOS_DE_LA_FACTURA_SIN_QR_DE_EJEMPLO,
+  esFilaDeEjemplo,
+  generarEjemplosCompletos,
+  hayDatosPropios,
+  registroCorregidoEjemplo,
+  registroEjemploCompleto,
+} from "./ejemplos.ts";
 import { extractoEjemplo } from "./ejemplos-pagos.ts";
-import { cerrarGlobo, iniciarGuia } from "./guia.ts";
+import { iniciarGuia } from "./guia.ts";
 import { icono } from "./iconos.ts";
 import { ErrorLectura, cancelarLecturas, textosQrDeArchivo } from "./lectura.ts";
 import { procesarLote, type Lectura } from "./lote.ts";
 import { desplazarA, irA } from "./navegacion.ts";
 import { acomodarNodos } from "./orden-dom.ts";
-import { iniciarPagos } from "./pagos-pantalla.ts";
-import { iniciarPestanas } from "./pestanas.ts";
+import type { ControlPagos, VistaDeSaldo } from "./pagos-modulo.ts";
 import {
   agregarFila,
   crearFila,
@@ -134,7 +142,34 @@ import {
   type ObservacionVista,
   type ResumenControl,
 } from "./vista-control.ts";
-import { desplegarSiHaceFalta, iniciarVentanas } from "./ventanas.ts";
+import { desplegarSiHaceFalta } from "./ventanas.ts";
+import { buscarEnLaPlanilla } from "./buscar.ts";
+import { contadoresDelMenu } from "./contadores.ts";
+import { type Escena, type Ruta, type TipoDeCambio, type Vista, type VerDeCruce, aplicarCambios, construirHash, esVerDeCruce, pideElEjemplo, verDeLaVista } from "./enrutador.ts";
+import { entrada as entradaDeLasVistas } from "./entrada.ts";
+import {
+  AVISO_PORTAPAPELES_NEGADO,
+  anuncioDeCopiasQuitadas,
+  anuncioDeDatosCopiados,
+  anuncioDeFacturaCompletada,
+  anuncioDelRegistroCorregido,
+  armarLlamada,
+  datosParaCopiar,
+  pasosDeLaEscena,
+  pasosDeMas,
+  type IdDePaso,
+  type PasoDeLaLlamada,
+} from "./llamada.ts";
+import { lecturaDeAntiguedad } from "./lecturas-cruce.ts";
+import { type Marco, iniciarMarco } from "./marco.ts";
+import { construirRegla, referenciaDeLaFactura, type Material, type ReglaDeConciliacion } from "./regla.ts";
+import { sincronizar } from "./sincronizar.ts";
+import { conteosDeLaMesa } from "./mesa.ts";
+import { anuncioDeLaBusqueda, anuncioDeLaMesa, tituloDePlanillaSinResultados, textoDeLaFechaDeReferencia } from "./textos-marco.ts";
+import { crearVistaDeCajon } from "./vista-cajon.ts";
+import { crearVistaDeCarga } from "./vista-carga.ts";
+import { crearVistaDeMesa } from "./vista-mesa.ts";
+import { crearVistaDeRegla } from "./vista-regla.ts";
 
 // ------------------------------------------------------------------ Configuración
 
@@ -166,7 +201,15 @@ let generacion = 0;
 /** Antigüedad de lo que falta cargar (ver `antiguedad.ts`). La fecha manual vacía = la de referencia por defecto. */
 let fechaReferenciaManual = "";
 let umbralAntiguedad = UMBRAL_ANTIGUEDAD_POR_DEFECTO;
-let ordenPlanilla: "numero" | "antiguedad" = "numero";
+type OrdenDeLaPlanilla = "numero" | "antiguedad" | "fecha" | "importe";
+let ordenPlanilla: OrdenDeLaPlanilla = "numero";
+/** La búsqueda de la Planilla (`?q=`). */
+let busqueda = "";
+/** Ya se copiaron los datos de lo que falta cargar (paso 1 de la llamada): copiar no cambia la regla, así que se recuerda acá. */
+let copiado = false;
+/** La ruta que se está viendo; la mantiene el marco. */
+let rutaActual: Ruta = { vista: "carga" };
+let marco: Marco | null = null;
 /** Mensaje de un valor inválido en el campo (vacío si el valor es válido). Mientras hay uno, el campo conserva lo que se escribió. */
 // Lo último que se escribió y no era válido (`null` si el campo está bien). El mensaje se arma al pintar, con el valor que se sigue
 // usando en ese momento: si guardara el texto armado, "Se sigue usando 12/11/2026" quedaría viejo al cambiar la planilla.
@@ -177,12 +220,6 @@ let referenciaVigente: Referencia = { fecha: "", origen: "hoy" };
 /** Lo que cada zona de carga necesita para saber en qué estado está. */
 const zonaFacturas = { arrastrando: false, procesando: false, error: "", actual: 0, total: 0, archivo: "" };
 const zonaCsv = { arrastrando: false, error: "" };
-
-function elemento<T extends HTMLElement>(id: string): T {
-  const e = document.getElementById(id);
-  if (!e) throw new Error(`Falta el elemento #${id}`);
-  return e as T;
-}
 
 const zona = elemento<HTMLDivElement>("zona");
 const entradaArchivos = elemento<HTMLInputElement>("archivos");
@@ -198,7 +235,6 @@ const metaRegistroEl = elemento<HTMLElement>("meta-registro");
 const metaResultadoEl = elemento<HTMLElement>("meta-resultado");
 const metaPlanillaEl = elemento<HTMLElement>("meta-planilla");
 
-const seccionResultado = elemento<HTMLElement>("resultado");
 const resumenResultado = elemento<HTMLElement>("resultado-resumen");
 const vacioResultado = elemento<HTMLElement>("vacio-resultado");
 const pasoSiguiente = elemento<HTMLElement>("siguiente-paso");
@@ -262,16 +298,51 @@ regionAnuncios.setAttribute("role", "status");
 regionAnuncios.setAttribute("aria-live", "polite");
 document.body.appendChild(regionAnuncios);
 
+let relojDeLosAnuncios: number | undefined;
+let relojDeLaEscrituraDelAnuncio: number | undefined;
+/** Cuánto queda escrito un anuncio: después se vacía la región, para no dejar en el árbol una frase vieja que ya no es cierta. */
+const VISIBLE_DEL_ANUNCIO_MS = 15_000;
 function anunciar(texto: string): void {
+  window.clearTimeout(relojDeLosAnuncios);
+  window.clearTimeout(relojDeLaEscrituraDelAnuncio);
   regionAnuncios.textContent = "";
-  if (texto !== "") window.setTimeout(() => (regionAnuncios.textContent = texto), 60);
+  if (texto === "") return;
+  relojDeLaEscrituraDelAnuncio = window.setTimeout(() => (regionAnuncios.textContent = texto), 60);
+  relojDeLosAnuncios = window.setTimeout(() => (regionAnuncios.textContent = ""), VISIBLE_DEL_ANUNCIO_MS);
 }
 
 /**
  * Pestaña «Pagos»: concilia un extracto de pagos con las facturas de la planilla. Comparte con la planilla la fecha de referencia y el
  * umbral de antigüedad; `actualizarEstados` le avisa cada vez que la planilla cambia.
  */
-const pagos = iniciarPagos({ filas: () => filas, referencia: () => referenciaVigente, umbral: () => umbralAntiguedad, anunciar });
+interface ModuloDePagos {
+  pagos: ControlPagos;
+  vistaSaldo: VistaDeSaldo;
+}
+/** El conciliador de pagos ya cargado (`null` hasta que se abre «Pagos» o se pide el ejemplo de pagos). Pesa aparte: no entra en la carga inicial. */
+let moduloDePagos: ModuloDePagos | null = null;
+let cargandoPagos: Promise<ModuloDePagos> | null = null;
+
+/** Baja el conciliador de pagos (una sola vez), lo cablea y lo pinta con lo que ya hay en la planilla. */
+function cargarPagos(): Promise<ModuloDePagos> {
+  cargandoPagos ??= import("./pagos-modulo.ts").then((m) => {
+    const vistaSaldo = m.crearVistaDeSaldo();
+    const pagos = m.iniciarPagos({
+      filas: () => filas,
+      referencia: () => referenciaVigente,
+      umbral: () => umbralAntiguedad,
+      anunciar,
+      alPintar: (estado) => vistaSaldo.pintar(estado, filas, rutaActual.vista === "pagos" ? rutaActual : { vista: "pagos" }),
+    });
+    moduloDePagos = { pagos, vistaSaldo };
+    // Lo que la dirección pedía de Pagos (el filtro) y la entrada de la lámina se aplican ahora que existe; `actualizarEstados` lo pinta todo, contadores del menú incluidos.
+    aplicarElFiltroDePagos(rutaActual, true);
+    actualizarEstados();
+    vistaSaldo.alMostrar(rutaActual.vista === "pagos");
+    return moduloDePagos;
+  });
+  return cargandoPagos;
+}
 
 /** Apaga «Ver solo estos» y lo dice en voz alta: el cambio no lo hizo la persona, y la lista cambia sola. */
 function quitarFiltroDeControl(anuncio: string): void {
@@ -288,57 +359,12 @@ function esTactil(): boolean {
   return window.matchMedia("(hover: none)").matches;
 }
 
-/**
- * Confirmación en dos pasos: el primer clic cambia el texto y marca `data-confirmando`
- * (la maquetación lo pinta como "peligro"); el segundo ejecuta. **No vence por tiempo** (A2: un cambio automático que
- * nadie pidió sorprende a quien lee despacio o usa un lector de pantalla). Se restablece con Esc, al salir del botón, al
- * pasar el foco a otro elemento o al tocar fuera, y entonces limpia su mensaje.
- */
+/** La confirmación en dos pasos de siempre (`confirmar-accion.ts`): por defecto el aviso va a la región de estado de «Facturas recibidas». */
 function conConfirmacion(
   boton: HTMLButtonElement,
-  opciones: { necesita: () => boolean; textoConfirmar: string; aviso: string; accion: () => void; destino?: HTMLElement },
+  opciones: { necesita: () => boolean; textoConfirmar: string | (() => string); aviso: string | (() => string); accion: () => void; destino?: HTMLElement },
 ): void {
-  // Dónde se escribe el aviso: por defecto la región de estado de «Facturas recibidas»; la pestaña «Pagos» usa la suya.
-  const destino = opciones.destino ?? mensajes;
-  const original = Array.from(boton.childNodes).map((n) => n.cloneNode(true));
-  let confirmando = false;
-  let pedidaEn = 0;
-  const salioDelBoton = (e: Event): void => {
-    if (!(e.target instanceof Node) || !boton.contains(e.target)) restablecer(true);
-  };
-  function restablecer(limpiarMensaje: boolean): void {
-    if (!confirmando) return;
-    confirmando = false;
-    document.removeEventListener("focusin", salioDelBoton);
-    document.removeEventListener("pointerdown", salioDelBoton);
-    boton.replaceChildren(...original.map((n) => n.cloneNode(true)));
-    boton.removeAttribute("data-confirmando");
-    // Solo se borra el mensaje propio: si ya apareció otro, no se pisa.
-    if (limpiarMensaje && destino.textContent === opciones.aviso) pintarMensaje(destino, "", "info");
-  }
-  boton.addEventListener("click", () => {
-    // QA M1: un doble clic (o Enter dos veces) no es una confirmación: el segundo clic pegado al primero se ignora.
-    if (confirmando && !confirmacionPermitida(pedidaEn, performance.now())) return;
-    if (!confirmando && opciones.necesita()) {
-      confirmando = true;
-      pedidaEn = performance.now();
-      boton.textContent = opciones.textoConfirmar;
-      boton.dataset.confirmando = "true";
-      pintarMensaje(destino, opciones.aviso, "aviso");
-      document.addEventListener("focusin", salioDelBoton);
-      document.addEventListener("pointerdown", salioDelBoton);
-      return;
-    }
-    restablecer(false);
-    opciones.accion();
-  });
-  boton.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !confirmando) return;
-    e.preventDefault();
-    e.stopPropagation(); // el primer Esc solo cancela la confirmación; no cierra además el panel de edición
-    restablecer(true);
-  });
-  boton.addEventListener("blur", () => restablecer(true));
+  confirmarAccion(boton, { ...opciones, destino: opciones.destino ?? mensajes });
 }
 
 // ------------------------------------------------------------------ Texto de cada campo
@@ -428,11 +454,13 @@ interface Celdas {
 const celdasPorFila = new Map<number, Celdas>();
 /** Filas que se están editando (por id). */
 const enEdicion = new Set<number>();
+/** La fila cuya edición está montada en el cajón (y no en la Planilla), si hay una. */
+let edicionEnCajon: number | null = null;
 
 function filtroActual(): FiltroFilas {
   const marcado = grupoFiltros.querySelector<HTMLInputElement>('input[name="filtro"]:checked');
   const v = marcado?.value;
-  return v === "faltan" || v === "revisar" || v === "diferencias" ? v : "todas";
+  return FILTROS_CON_CONTEO.find((f) => f === v) ?? "todas";
 }
 
 function marcarFiltro(filtro: FiltroFilas): void {
@@ -668,6 +696,11 @@ function abrirEdicion(id: number): void {
 
 /** Cierra el panel y devuelve el foco al botón "Editar" de esa fila. */
 function cerrarEdicion(id: number): void {
+  // La edición está dentro del cajón: «Listo» lo cierra (y con él, la edición).
+  if (edicionEnCajon === id) {
+    elemento<HTMLDialogElement>("cajon").close();
+    return;
+  }
   const celdas = celdasPorFila.get(id);
   enEdicion.delete(id);
   if (!celdas) return;
@@ -696,6 +729,7 @@ function alEditar(id: number, campo: Campo): void {
     avisar(`${resultado.message} La planilla conserva el valor anterior hasta que lo corrija.`, "error");
     return;
   }
+  const antes = conciliacion?.porFila.get(id)?.tipo;
   filas = resultado;
   control.entrada.removeAttribute("aria-invalid");
   control.entrada.removeAttribute("aria-describedby");
@@ -706,6 +740,12 @@ function alEditar(id: number, campo: Campo): void {
   // El aviso general solo se limpia si ya no queda otro campo de este panel con error.
   if (!Array.from(panel.controles.values()).some((c) => c.entrada.hasAttribute("aria-invalid"))) avisar("");
   actualizarEstados();
+  // Una factura sin QR que se completa a mano y por fin se puede cruzar (el campo que faltaba era el último): se anuncia; si además cierra con el sistema, el cajón se cierra solo.
+  const despues = conciliacion?.porFila.get(id)?.tipo;
+  if (edicionEnCajon === id && nueva !== undefined && !nueva.conQr && despues !== undefined && despues !== "no-conciliable") {
+    if (despues === "ya-cargada" && antes !== "ya-cargada") facturaCompletadaDesdeElCajon(id, true);
+    else if (antes === "no-conciliable") facturaCompletadaDesdeElCajon(id, false);
+  }
 }
 
 /**
@@ -750,6 +790,7 @@ function filasConDesglose(): Fila[] {
 
 /** Quita la fila y lleva el foco al "Editar" de la siguiente fila visible o, si no hay, al título de la planilla. */
 function quitarDePlanilla(id: number): void {
+  if (edicionEnCajon === id) elemento<HTMLDialogElement>("cajon").close();
   const posicion = filas.findIndex((f) => f.id === id);
   filas = quitarFila(filas, id);
   enEdicion.delete(id);
@@ -785,7 +826,8 @@ function acomodarFilasEnDom(ordenadas: readonly Fila[]): void {
     const celdas = celdasPorFila.get(fila.id);
     if (!celdas) continue;
     deseados.push(celdas.tr);
-    if (celdas.panel) deseados.push(celdas.panel.tr);
+    // La edición del cajón no es una fila de la tabla: su formulario vive dentro del diálogo.
+    if (celdas.panel && edicionEnCajon !== fila.id) deseados.push(celdas.panel.tr);
   }
   // QA A1: mover una fila que contiene el campo enfocado lo desenfocaría; `acomodarNodos` le devuelve el foco (sin desplazar).
   acomodarNodos<Element, HTMLElement>(cuerpo, deseados, {
@@ -803,6 +845,7 @@ function actualizarEstados(): void {
   const conDesglose = filasConDesglose();
   conciliacion = registro === null ? null : conciliar(conDesglose, registro.registros, hoy);
   const filtro: FiltroFilas = conciliacion === null ? "todas" : filtroActual();
+  const coincideLaBusqueda = new Set(buscarEnLaPlanilla(filas, busqueda).map((f) => f.id));
   let filasQueCumplen = 0;
   const repetidas = duplicadas(filas);
   const indicePorId = new Map(filas.map((f, i) => [f.id, i + 1] as const));
@@ -889,7 +932,7 @@ function actualizarEstados(): void {
     ponerCelda(celdas.fecha, fechaFormateada);
     ponerCelda(celdas.importe, d.importe === null ? "" : formatearMonto(d.moneda, d.importe));
 
-    const mostrar = filaVisible({ filtro, resultado, duplicada: original !== undefined, soloConObservaciones, observaciones });
+    const mostrar = filaVisible({ filtro, resultado, duplicada: original !== undefined, soloConObservaciones, observaciones }) && coincideLaBusqueda.has(fila.id);
     if (mostrar) filasQueCumplen++;
     // Una fila que se está editando no desaparece aunque el cambio la saque del filtro: se perdería el foco y el panel.
     celdas.tr.hidden = !mostrar && !editando;
@@ -906,7 +949,7 @@ function actualizarEstados(): void {
     }
   });
   // Orden de la planilla: por número (el de siempre) o por antigüedad de lo que falta cargar. El N.º de cada fila no cambia.
-  acomodarFilasEnDom(ordenPlanilla === "antiguedad" && conciliacion !== null ? ordenarPorAntiguedad(filas, conciliacion.porFila, referencia.fecha) : filas);
+  acomodarFilasEnDom(filasEnElOrdenElegido(referencia.fecha));
   ajustarPaneles();
   pintarControlesDeAntiguedad(referencia);
 
@@ -946,7 +989,8 @@ function actualizarEstados(): void {
   pintarFiltros();
   pintarControl(control, hay);
   pintarZonas();
-  pagos.actualizar();
+  moduloDePagos?.pagos.actualizar();
+  actualizarVistas(referencia);
 }
 
 /** Resumen del control sobre la tabla: una línea que dice cuántos tienen observaciones y, si hay, el botón para verlos solos. */
@@ -1073,7 +1117,7 @@ function pintarControlesDeAntiguedad(referencia: Referencia): void {
   // Con el bloque plegado, el rótulo dice lo que está activo (el CSS lo muestra solo plegado).
   const activo = document.getElementById("antiguedad-activo");
   // Accesibilidad m3: si quedó un campo con error, plegar el bloque no lo esconde sin avisar.
-  if (activo) activo.textContent = resumenAntiguedad(umbralAntiguedad, ordenPlanilla, invalidoUmbral !== null || invalidoFecha !== null);
+  if (activo) activo.textContent = resumenAntiguedad(umbralAntiguedad, ordenPlanilla === "antiguedad" ? "antiguedad" : "numero", invalidoUmbral !== null || invalidoFecha !== null);
 }
 
 /** Cuántos comprobantes por cargar llegan al umbral con la referencia vigente (para el anuncio). */
@@ -1101,12 +1145,14 @@ document.addEventListener("change", (e) => {
     } else {
       invalidoUmbral = destino.value;
     }
+    if (r.ok) cambiarLaRuta({ umbral: umbralAntiguedad });
     actualizarEstados();
     anunciar(r.ok ? anuncioUmbral(umbralAntiguedad, marcadasPorAntiguedad()) : r.mensaje);
   } else if (destino instanceof HTMLSelectElement && destino.id === "orden-planilla") {
-    ordenPlanilla = destino.value === "antiguedad" ? "antiguedad" : "numero";
+    ordenPlanilla = destino.value === "antiguedad" || destino.value === "fecha" || destino.value === "importe" ? destino.value : "numero";
+    cambiarLaRuta({ orden: ordenPlanilla === "fecha" || ordenPlanilla === "importe" ? ordenPlanilla : undefined });
     actualizarEstados();
-    anunciar(anuncioOrden(ordenPlanilla)); // las filas cambian de lugar sin mover el foco: se dice en voz alta (accesibilidad M2)
+    anunciar(ordenPlanilla === "fecha" ? "Orden: por fecha, de la más nueva a la más antigua" : ordenPlanilla === "importe" ? "Orden: por importe, de mayor a menor" : anuncioOrden(ordenPlanilla)); // las filas cambian de lugar sin mover el foco: se dice en voz alta (accesibilidad M2)
   }
 });
 
@@ -1116,7 +1162,7 @@ function pintarFiltros(): void {
   const hayRegistro = registro !== null && conciliacion !== null;
   grupoFiltros.hidden = !hayRegistro;
   const cuentas = conteosFiltros(filas, conciliacion);
-  for (const filtro of ["todas", "faltan", "revisar", "diferencias"] as const) {
+  for (const filtro of ["todas", ...FILTROS_CON_CONTEO] as const) {
     const conteo = document.getElementById(`conteo-${filtro}`);
     if (!conteo) continue;
     conteo.textContent = String(cuentas[filtro]);
@@ -1224,6 +1270,7 @@ function pintarResultado(filasQueCumplen: number, filtro: FiltroFilas): void {
 /** Aplica un filtro desde "Ver" o "Ver los N en la planilla" y lleva el foco al título de la planilla. */
 function verFiltro(filtro: FiltroFilas): void {
   marcarFiltro(filtro);
+  marco?.ir(filtro === "todas" ? { vista: "planilla" } : { vista: "planilla", ver: filtro }, { sinAnimar: true });
   actualizarEstados();
   anunciar(textoMostrando(visiblesEnPlanilla, filas.length));
   irA(tituloPlanilla());
@@ -1232,6 +1279,7 @@ function verFiltro(filtro: FiltroFilas): void {
 /** "Ver" de las duplicadas: con todas las filas a la vista, lleva el foco al botón de la primera fila duplicada. */
 function verPrimeraDuplicada(): void {
   marcarFiltro("todas");
+  marco?.ir({ vista: "planilla" }, { sinAnimar: true });
   actualizarEstados();
   const repetidas = duplicadas(filas);
   const primera = filas.find((f) => repetidas.has(f.id));
@@ -1332,7 +1380,7 @@ function pintarZonas(): void {
   if (zonaFacturas.procesando) ventanaComprobantes.setAttribute("aria-busy", "true");
   else ventanaComprobantes.removeAttribute("aria-busy");
   metaComprobantesEl.textContent = metaComprobantes({ ...zonaFacturas, cantidad: filas.length });
-  metaRegistroEl.textContent = metaRegistro(registro === null ? null : registro.registros.length);
+  metaRegistroEl.textContent = metaRegistro(registro === null ? null : lineasLeidas(registro), registro === null ? null : registro.registros.length);
 
   const estadoRegistro = estadoDeZona({ arrastrando: zonaCsv.arrastrando, procesando: false, error: zonaCsv.error, hayDatos: registro !== null });
   pintarZona(
@@ -1359,7 +1407,7 @@ function textoDesgloseIlegible(lineas: readonly number[]): string {
   return t === "" ? "" : `En el registro, ${t}`;
 }
 
-function aplicarRegistro(texto: string, origen: string, extra = ""): void {
+function aplicarRegistro(texto: string, origen: string, extra = "", resumenEnVozAlta = true): void {
   const r = leerRegistro(texto);
   if (r instanceof Error) {
     errorDeRegistro(r.message);
@@ -1382,8 +1430,10 @@ function aplicarRegistro(texto: string, origen: string, extra = ""): void {
       .join(" "),
     "ok",
   );
-  // A1: al terminar de conciliar se anuncia el resumen (lo que falta y lo que requiere atención).
-  if (conciliacion !== null) anunciar(anuncioConciliacion(resumenConciliacion(filas, conciliacion, r.clavesRepetidas)));
+  // A1: al terminar de conciliar se anuncia el resumen (lo que falta y lo que requiere atención). El registro corregido de ejemplo lo calla: el paso de la llamada dice su propio anuncio y,
+  // con la factura sin QR todavía sin completar, este resumen contaría una línea «no recibida» más de las que quedan al final (la de esa factura).
+  if (!resumenEnVozAlta) anunciar("");
+  else if (conciliacion !== null) anunciar(anuncioConciliacion(resumenConciliacion(filas, conciliacion, r.clavesRepetidas)));
 }
 
 async function procesarRegistro(archivo: File | undefined): Promise<void> {
@@ -1455,6 +1505,7 @@ botonQuitarRegistro.addEventListener("click", () => {
 
 for (const radio of grupoFiltros.querySelectorAll<HTMLInputElement>('input[name="filtro"]')) {
   radio.addEventListener("change", () => {
+    cambiarLaRuta({ ver: verDeLaVista("planilla", radio.value) });
     actualizarEstados();
     anunciar(textoMostrando(visiblesEnPlanilla, filas.length)); // A1
   });
@@ -1480,7 +1531,7 @@ async function procesarArchivos(archivos: File[], suGeneracion: number): Promise
   zonaFacturas.error = "";
   zonaFacturas.procesando = true;
   zonaFacturas.total = archivos.length;
-  let resultado = { procesados: 0, agregadas: 0, cancelado: false };
+  let resultado = { procesados: 0, agregadas: 0, cancelado: false, sinLeer: 0 };
   try {
     resultado = await procesarLote(archivos, {
       cancelado: () => generacion !== suGeneracion,
@@ -1505,7 +1556,7 @@ async function procesarArchivos(archivos: File[], suGeneracion: number): Promise
     if (generacion === suGeneracion) zonaFacturas.procesando = false;
     renderTodo();
   }
-  avisar(textoFinalLote(resultado), resultado.cancelado ? "aviso" : "ok");
+  avisar(textoFinalLote(resultado), resultado.cancelado || resultado.sinLeer > 0 ? "aviso" : "ok");
 }
 
 /** Convierte lo que se leyó de un archivo en una o más filas (o en una fila "sin QR" con el motivo). */
@@ -1637,10 +1688,11 @@ botonEjemplos.addEventListener("click", () => {
 
 // Un solo arranque: facturas + registro de ejemplo, y se muestra el resultado de la conciliación.
 function reemplazarPorElEjemploCompleto(): void {
-  cerrarGlobo(); // pulsar "Ver un ejemplo completo" cuenta como haber visto la primera visita (7.4)
   vaciarPlanilla();
   registro = null;
   origenRegistro = "";
+  copiado = false;
+  registroCorregidoCruzado = false;
   zonaFacturas.error = "";
   zonaCsv.error = "";
   const cantidad = cargarFacturasDeEjemplo();
@@ -1651,26 +1703,25 @@ function reemplazarPorElEjemploCompleto(): void {
 
 function cargarEjemploCompleto(): void {
   reemplazarPorElEjemploCompleto();
-  desplegarSiHaceFalta(seccionResultado);
-  desplazarA(seccionResultado);
+  marco?.ir({ vista: "cruce" }, { sinAnimar: true });
 }
 
-const seccionResultadoPagos = elemento<HTMLElement>("resultado-pagos");
 
 /**
  * «Ver un ejemplo de pagos»: el extracto de ejemplo está armado para las facturas de ejemplo. Si la planilla está vacía o tiene facturas
  * propias se la reemplaza por el ejemplo completo (la confirmación previa la pide el botón); si ya es el ejemplo, se la deja como está.
  */
-function cargarPagosDeEjemplo(): void {
-  cerrarGlobo();
+async function cargarPagosDeEjemplo(): Promise<void> {
   if (filas.length === 0 || filas.some((f) => !esFilaDeEjemplo(f))) reemplazarPorElEjemploCompleto();
+  const { pagos } = await cargarPagos();
   if (!pagos.cargarTexto(extractoEjemplo(), "ejemplo")) return;
-  desplegarSiHaceFalta(seccionResultadoPagos);
-  desplazarA(seccionResultadoPagos);
+  marco?.ir({ vista: "pagos" }, { sinAnimar: true });
+  // El botón que se apretó queda oculto: sin esto el foco cae en <body> y quien navega por teclado pierde su lugar (2.4.3). Va al título de la lámina, que ya anuncia el resultado.
+  marco?.titulo("pagos")?.focus({ preventScroll: true });
 }
 
 // Cargar el ejemplo reemplaza la planilla: si hay datos propios, se pide confirmar antes de perderlos.
-for (const boton of [botonEjemploCompleto, botonEjemploCompleto2]) {
+for (const boton of [botonEjemploCompleto, botonEjemploCompleto2, elemento<HTMLButtonElement>("ejemplo-completo-3")]) {
   conConfirmacion(boton, {
     necesita: () => filas.some((f) => !esFilaDeEjemplo(f)),
     textoConfirmar: "Confirmar: reemplazar la planilla por el ejemplo",
@@ -1679,13 +1730,13 @@ for (const boton of [botonEjemploCompleto, botonEjemploCompleto2]) {
   });
 }
 
-for (const id of ["pagos-ejemplo", "pagos-ejemplo-2", "pagos-ejemplo-3"]) {
+for (const id of ["pagos-ejemplo", "pagos-ejemplo-2", "pagos-ejemplo-3", "pagos-ejemplo-4"]) {
   conConfirmacion(elemento<HTMLButtonElement>(id), {
     necesita: () => filas.some((f) => !esFilaDeEjemplo(f)),
     textoConfirmar: "Confirmar: reemplazar la planilla por el ejemplo",
     aviso: "La planilla actual se reemplazará por el ejemplo. Vuelva a presionar el botón para confirmar.",
-    accion: cargarPagosDeEjemplo,
-    destino: pagos.mensajes,
+    accion: () => void cargarPagosDeEjemplo(),
+    destino: elemento<HTMLElement>("mensajes-pagos"),
   });
 }
 
@@ -1724,6 +1775,398 @@ conConfirmacion(botonVaciar, {
   },
 });
 
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(ajustarPaneles).observe(envoltorio);
+
+// ------------------------------------------------------------------ «Pie de rey»: lo que se ve en cada lámina (la especificación de la interfaz, 14)
+// Los datos y las decisiones son de los módulos puros (`regla.ts`, `llamada.ts`, `mesa.ts`, `cajon.ts`, `regla-saldo.ts`, `enrutador.ts`); acá se juntan con el estado de la página.
+
+/** El registro corregido de ejemplo (paso 3 de la llamada) ya se cruzó: con él la escena no lo vuelve a cargar. */
+let registroCorregidoCruzado = false;
+/** El cajón se abrió con un clic (agrega historial): cerrarlo vuelve atrás; si se entró por dirección, solo se saca `?fila=` de la dirección. */
+let cajonConHistorial = false;
+/** El paso «Completar a mano» abre el cajón con «Editar los datos» abierto. */
+let abrirEditarProximo = false;
+
+function filasEnElOrdenElegido(referencia: string): readonly Fila[] {
+  if (ordenPlanilla === "antiguedad" && conciliacion !== null) return ordenarPorAntiguedad(filas, conciliacion.porFila, referencia);
+  if (ordenPlanilla === "fecha") return [...filas].sort((a, b) => b.datos.fecha.localeCompare(a.datos.fecha) || a.id - b.id);
+  if (ordenPlanilla === "importe") {
+    return [...filas].sort((a, b) => {
+      const x = a.datos.importe;
+      const y = b.datos.importe;
+      if (x === y) return a.id - b.id;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return y - x || a.id - b.id;
+    });
+  }
+  return filas;
+}
+
+/** `true` mientras la página misma cambia la dirección (un paso de la llamada, un filtro): esos cambios no son «la persona escribió otra escena». */
+let enCambioPropio = false;
+
+/** Cambia la dirección (reemplazando la entrada del historial, salvo que se diga otra cosa): filtros, orden, búsqueda y umbral no agregan historial. */
+function cambiarLaRuta(cambios: Partial<Ruta>, opciones: { reemplazar?: boolean; sinAnimar?: boolean } = { reemplazar: true }): void {
+  if (marco === null) return;
+  enCambioPropio = true;
+  try {
+    marco.ir(aplicarCambios(rutaActual, cambios), opciones);
+  } finally {
+    enCambioPropio = false;
+  }
+}
+
+function reglaActual(): ReglaDeConciliacion {
+  return construirRegla({
+    filas: filasConDesglose(),
+    conciliacion,
+    lineasDelRegistro: registro === null ? null : lineasLeidas(registro),
+    clavesRepetidas: registro?.clavesRepetidas ?? [],
+    hoy: new Date(),
+  });
+}
+
+async function copiarAlPortapapeles(texto: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------- Pasos de la llamada y escenas
+
+/** Quita de la planilla las filas repetidas (las copias; el original se queda). Devuelve cuántas quitó. */
+function quitarCopiasDeLaPlanilla(): number {
+  const repetidas = duplicadas(filas);
+  if (repetidas.size === 0) return 0;
+  filas = filas.filter((f) => !repetidas.has(f.id));
+  return repetidas.size;
+}
+
+/** Cruza el registro corregido de ejemplo (es ficticio; con datos propios la llamada no ofrece este paso). */
+function cruzarElRegistroCorregido(): void {
+  aplicarRegistro(registroCorregidoEjemplo(), "ejemplo corregido", "", false);
+  registroCorregidoCruzado = true;
+}
+
+/** Completa a mano la factura sin QR del ejemplo con sus datos de ejemplo. `true` si cambió algo. */
+function completarLaFacturaSinQr(): boolean {
+  const fila = filas.find((f) => !f.conQr && f.editados.length === 0);
+  if (fila === undefined) return false;
+  for (const [campo, texto] of CAMPOS_DE_LA_FACTURA_SIN_QR_DE_EJEMPLO) {
+    const r = editarFila(filas, fila.id, campo, texto);
+    if (!(r instanceof Error)) filas = r;
+  }
+  return true;
+}
+
+/** La escena abierta por dirección: aplica de una vez los pasos que ya se dieron, sin animación. Solo del ejemplo (con datos propios el enrutador la descarta). */
+function aplicarLaEscena(escena: Escena, volverAlEjemploSiSobran: boolean): void {
+  if (filas.length === 0 || !filas.every(esFilaDeEjemplo)) return;
+  // La dirección manda sobre el estado: si la escena pedida es anterior a lo que ya se hizo (de «conciliado» a «corregido»), se vuelve al ejemplo y se aplican solo sus pasos.
+  const hechos: IdDePaso[] = [
+    ...(copiado ? (["copiar"] as const) : []),
+    ...(duplicadas(filas).size === 0 ? (["quitar-copias"] as const) : []),
+    ...(registroCorregidoCruzado ? (["registro"] as const) : []),
+    ...(filas.some((f) => !f.conQr && f.editados.length > 0) ? (["completar"] as const) : []),
+  ];
+  if (volverAlEjemploSiSobran && pasosDeMas(hechos, escena).length > 0) reemplazarPorElEjemploCompleto();
+  const pasos = pasosDeLaEscena(escena);
+  let cambio = false;
+  if (pasos.includes("copiar")) copiado = true;
+  if (pasos.includes("quitar-copias") && quitarCopiasDeLaPlanilla() > 0) cambio = true;
+  if (pasos.includes("registro") && !registroCorregidoCruzado) {
+    cruzarElRegistroCorregido();
+    cambio = true;
+  }
+  if (pasos.includes("completar") && completarLaFacturaSinQr()) cambio = true;
+  if (cambio) renderTodo();
+}
+
+function numeroDeFila(id: number): number {
+  return filas.findIndex((f) => f.id === id) + 1;
+}
+
+/** Lo que pasa al apretar el botón de la llamada. Cada paso dice qué pasó y qué sigue en el aviso efímero y deja su escena en la dirección. */
+async function alPasoDeLaLlamada(paso: PasoDeLaLlamada): Promise<void> {
+  const titulo = vistaDeRegla.titulo();
+  const decir = (texto: string): void => marco?.avisoEfimero(texto);
+  const enlaceDelPortapapeles = elemento<HTMLElement>("llamada-enlace");
+  switch (paso.accion) {
+    case "copiar": {
+      const faltan = filasConDesglose().filter((f) => conciliacion?.porFila.get(f.id)?.tipo === "falta");
+      if (!(await copiarAlPortapapeles(datosParaCopiar(faltan)))) {
+        // El portapapeles negado no falla en silencio: dice qué pasó y qué hacer, y el paso no se da por hecho.
+        decir(AVISO_PORTAPAPELES_NEGADO);
+        enlaceDelPortapapeles.hidden = false;
+        return;
+      }
+      enlaceDelPortapapeles.hidden = true;
+      copiado = true;
+      cambiarLaRuta({ escena: "copiado" });
+      decir(anuncioDeDatosCopiados(faltan.length, faltan[0] === undefined ? "" : referenciaDeLaFactura(faltan[0])));
+      return;
+    }
+    case "quitar": {
+      const quitadas = quitarCopiasDeLaPlanilla();
+      renderTodo();
+      cambiarLaRuta({ escena: "sin-copias" });
+      decir(anuncioDeCopiasQuitadas(quitadas, reglaActual().noCierran));
+      titulo.focus({ preventScroll: true });
+      return;
+    }
+    case "cruzar-ejemplo": {
+      cruzarElRegistroCorregido();
+      cambiarLaRuta({ escena: "corregido" });
+      const r = reglaActual();
+      decir(anuncioDelRegistroCorregido(r.total, r.noCierran));
+      titulo.focus({ preventScroll: true });
+      return;
+    }
+    case "cargar-registro":
+      marco?.ir({ vista: "carga" }, { sinAnimar: true });
+      entradaRegistro.focus();
+      return;
+    case "abrir-cajon": {
+      const numero = paso.fila === undefined ? 0 : numeroDeFila(paso.fila);
+      if (numero === 0) return;
+      abrirEditarProximo = true;
+      marco?.ir({ vista: "cruce", fila: numero });
+      return;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Las vistas
+
+const vistaDeRegla = crearVistaDeRegla({
+  alPaso: (paso) => void alPasoDeLaLlamada(paso),
+  cargarRegistro: () => {
+    marco?.ir({ vista: "carga" }, { sinAnimar: true });
+    entradaRegistro.focus();
+  },
+  registroDeEjemplo: cargarRegistroDeEjemplo,
+  destinoDeAvisos: elemento<HTMLElement>("aviso-efimero"),
+});
+const vistaDeMesa = crearVistaDeMesa();
+const vistaDeCarga = crearVistaDeCarga({
+  elegir: (numero) => cambiarLaRuta({ fila: numero }),
+  verElCruce: () => marco?.ir({ vista: "cruce" }),
+});
+const vistaDelCajon = crearVistaDeCajon({
+  filas: filasConDesglose,
+  conciliacion: () => conciliacion,
+  registros: () => registro?.registros ?? [],
+  clavesRepetidas: () => registro?.clavesRepetidas ?? [],
+  hoy: () => new Date(),
+  montarEdicion(id, destino) {
+    const celdas = celdasPorFila.get(id);
+    const fila = filasConDesglose().find((f) => f.id === id);
+    if (!celdas || !fila) return;
+    // La misma edición de la Planilla: si estaba abierta ahí, se cierra (nunca hay dos formularios para la misma fila).
+    celdas.panel?.tr.remove();
+    celdas.panel = construirPanel(fila);
+    edicionEnCajon = id;
+    enEdicion.add(id);
+    destino.append(...Array.from(celdas.panel.celda.childNodes));
+    actualizarEstados();
+  },
+  desmontarEdicion(id) {
+    const celdas = celdasPorFila.get(id);
+    if (edicionEnCajon === id) edicionEnCajon = null;
+    enEdicion.delete(id);
+    celdas?.panel?.tr.remove();
+    if (celdas) celdas.panel = null;
+    actualizarEstados();
+  },
+  copiarDatos: (fila) => copiarAlPortapapeles(datosParaCopiar([fila])),
+  alCerrar: () => {
+    if (rutaActual.fila === undefined && rutaActual.linea === undefined) return;
+    if (cajonConHistorial) {
+      cajonConHistorial = false;
+      history.back();
+      return;
+    }
+    cambiarLaRuta({ fila: undefined, linea: undefined });
+  },
+  anunciar: (texto) => marco?.avisoEfimero(texto),
+});
+
+/** La regla mini de la Planilla (14.6.9): sin mordaza plena, cada tramo lleva a Cruce con su filtro. */
+function pintarReglaMini(regla: ReglaDeConciliacion): void {
+  const mini = elemento<HTMLElement>("regla-mini");
+  const cruzada = regla.estado === "medida" || regla.estado === "conciliado";
+  mini.hidden = !cruzada;
+  if (!cruzada) return;
+  const caja = elemento<HTMLElement>("regla-mini-caja");
+  const items: Array<{ clave: Material | "cierran"; medida: number; nombre: string }> = [
+    ...(regla.cierran > 0 ? [{ clave: "cierran" as const, medida: regla.medidaCierran, nombre: "" }] : []),
+    ...regla.tramos.map((t) => ({ clave: t.material, medida: t.medida, nombre: t.nombre })),
+  ];
+  sincronizar(
+    caja,
+    items,
+    (x) => x.clave,
+    (x) => document.createElement(x.clave === "cierran" ? "span" : "a"),
+    (e, x) => {
+      e.className = "tramo";
+      e.dataset["material"] = x.clave;
+      e.style.setProperty("--medida", String(Math.round(x.medida * 10000) / 10000));
+      if (x.clave === "cierran") e.setAttribute("aria-hidden", "true");
+      else {
+        e.setAttribute("href", construirHash({ vista: "cruce", ver: x.clave }));
+        e.setAttribute("aria-label", x.nombre);
+      }
+    },
+  );
+  elemento<HTMLElement>("regla-mini-texto").textContent = `${regla.cierran} de ${regla.total} ${regla.cierran === 1 ? "cierra" : "cierran"} ·`;
+}
+
+/** Todo lo que se ve en las láminas nuevas a partir del estado de la página. Lo llama `actualizarEstados` al final. */
+function actualizarVistas(referencia: Referencia): void {
+  const regla = reglaActual();
+  const conDesglose = filasConDesglose();
+  const rutaCruce: Ruta = rutaActual.vista === "cruce" ? rutaActual : { vista: "cruce" };
+  const hoy = new Date();
+  const llamada = armarLlamada({
+    regla,
+    filas,
+    copiado,
+    datosPropios: hayDatosPropios(filas),
+    cargadasDosVeces: registro?.clavesRepetidas.length ?? 0,
+    sinFacturaRecibida: conciliacion?.soloEnRegistro.length ?? 0,
+  });
+  vistaDeRegla.pintar({
+    regla,
+    filas: conDesglose,
+    ruta: rutaCruce,
+    lineasDelRegistro: registro === null ? null : lineasLeidas(registro),
+    llamada,
+    hayDatos: regla.estado !== "sin-datos",
+  });
+  vistaDeMesa.pintar({ filas: conDesglose, conciliacion, registros: registro?.registros ?? [], clavesRepetidas: registro?.clavesRepetidas ?? [], ruta: rutaCruce });
+  const lectura = document.getElementById("antiguedad-lectura");
+  if (lectura) {
+    lectura.textContent = conciliacion === null ? "Antigüedad" : lecturaDeAntiguedad({ filas, porFila: conciliacion.porFila, referencia: referencia.fecha, umbral: umbralAntiguedad }).resumen;
+  }
+  pintarReglaMini(regla);
+  vistaDeCarga.pintar({ filas, elegida: rutaActual.vista === "carga" ? (rutaActual.fila ?? null) : null, registros: registro?.registros ?? null, hoy });
+
+  // Planilla: el vacío y la búsqueda sin resultados.
+  const hay = filas.length > 0;
+  elemento<HTMLElement>("planilla-vacia").hidden = hay;
+  const sinResultados = hay && visiblesEnPlanilla === 0 && busqueda !== "";
+  elemento<HTMLElement>("planilla-sin-resultados").hidden = !sinResultados;
+  if (sinResultados) {
+    elemento<HTMLElement>("planilla-sin-resultados-titulo").textContent = tituloDePlanillaSinResultados(busqueda);
+    envoltorio.hidden = true;
+  }
+
+  // Marco: contadores del menú y fecha de referencia.
+  marco?.contadores(contadoresDelMenu({ filas, regla: regla.estado === "sin-datos" ? null : regla, saldo: moduloDePagos?.vistaSaldo.ultima() ?? null }));
+  marco?.fecha(hay ? textoDeLaFechaDeReferencia(referencia.origen, referencia.fecha) : null);
+}
+
+// ---------------------------------------------------------------- El marco y las direcciones
+
+/** El filtro de las facturas de Pagos (`?ver=`): marca el radio y le avisa al conciliador (que lo escucha cuando ya está cargado). */
+function aplicarElFiltroDePagos(ruta: Ruta, avisarSiempre = false): void {
+  if (ruta.vista !== "pagos") return;
+  const valor = ruta.ver === "falta" || ruta.ver === "pagadas" ? ruta.ver : "todas";
+  const radio = document.querySelector<HTMLInputElement>(`#filtros-facturas-pagos input[value="${valor}"]`);
+  if (radio !== null && (!radio.checked || avisarSiempre)) {
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change"));
+  }
+}
+
+/** Se aplicó una dirección: lo que dice (filtro, búsqueda, orden, umbral, escena, cajón) pasa al estado de la página y se repinta todo. */
+function alAplicarLaRuta(ruta: Ruta, tipo: TipoDeCambio, anterior: Ruta | null): void {
+  rutaActual = ruta;
+  if (ruta.umbral !== undefined && ruta.umbral !== umbralAntiguedad) {
+    umbralAntiguedad = ruta.umbral;
+    invalidoUmbral = null;
+  }
+  // La dirección manda sobre el estado solo cuando la persona cambió la escena a mano (la barra, el historial): los pasos de la llamada la cambian por su cuenta y siguen el orden que ella elija.
+  if (ruta.escena !== undefined && ruta.vista === "cruce") aplicarLaEscena(ruta.escena, !enCambioPropio && anterior?.escena !== ruta.escena);
+
+  if (ruta.vista === "planilla") {
+    const filtro: FiltroFilas = FILTROS_CON_CONTEO.find((f) => f === ruta.ver) ?? "todas";
+    marcarFiltro(filtro);
+    const antes = busqueda;
+    busqueda = ruta.q ?? "";
+    ordenPlanilla = ruta.orden === "fecha" || ruta.orden === "importe" ? ruta.orden : ordenPlanilla === "fecha" || ordenPlanilla === "importe" ? "numero" : ordenPlanilla;
+    const campo = elemento<HTMLInputElement>("busqueda-planilla");
+    if (document.activeElement !== campo) campo.value = busqueda;
+    if (antes !== busqueda && tipo === "consulta") window.setTimeout(() => anunciar(anuncioDeLaBusqueda(visiblesEnPlanilla, filas.length)), 0);
+  } else if (ruta.vista === "pagos") {
+    aplicarElFiltroDePagos(ruta);
+  }
+  actualizarEstados();
+  // Filtrar la mesa de Cruce (desde la leyenda, los tramos o los filtros) cambia lo que se ve: se anuncia qué filtro y cuántas facturas quedaron (4.1.3).
+  if (ruta.vista === "cruce" && anterior?.vista === "cruce" && tipo === "consulta" && (anterior.ver ?? "todas") !== (ruta.ver ?? "todas")) {
+    const ver: VerDeCruce = esVerDeCruce(ruta.ver) ? ruta.ver : "todas";
+    const conteos = conteosDeLaMesa(filasConDesglose(), conciliacion, registro?.clavesRepetidas ?? []);
+    anunciar(anuncioDeLaMesa(ver, conteos[ver], conteos.todas));
+  }
+
+  // El cajón: `?fila=N` (Cruce y Planilla) y `?linea=N` (Cruce).
+  if (tipo === "cajon" && anterior !== null && (ruta.fila !== undefined || ruta.linea !== undefined)) cajonConHistorial = true;
+  if (ruta.fila === undefined && ruta.linea === undefined) cajonConHistorial = false;
+  if (ruta.vista !== "carga" && ruta.fila !== undefined) {
+    vistaDelCajon.abrirFila(ruta.fila, ruta.vista, ruta, { abrirEditar: abrirEditarProximo });
+    abrirEditarProximo = false;
+  } else if (ruta.vista === "cruce" && ruta.linea !== undefined) {
+    vistaDelCajon.abrirLinea(ruta.linea, ruta.vista, ruta);
+  } else {
+    vistaDelCajon.cerrar();
+  }
+}
+
+/** «Reiniciar los datos» confirmado: borra todo, vuelve a pedir la coreografía de entrada y lleva a Carga. */
+function reiniciarLosDatos(): void {
+  vaciarPlanilla();
+  registro = null;
+  origenRegistro = "";
+  copiado = false;
+  registroCorregidoCruzado = false;
+  zonaCsv.error = "";
+  fechaReferenciaManual = "";
+  // El umbral y lo pegado a medias también son de la persona: sin esto la hoja diría «45 días» con una dirección que ya no lo lleva.
+  umbralAntiguedad = UMBRAL_ANTIGUEDAD_POR_DEFECTO;
+  invalidoUmbral = null;
+  invalidoFecha = null;
+  areaUrl.value = "";
+  busqueda = "";
+  ordenPlanilla = "numero";
+  if (moduloDePagos?.pagos.hayExtracto() === true) elemento<HTMLButtonElement>("quitar-extracto").click();
+  renderTodo();
+  avisar("");
+  avisarRegistro("");
+  entradaDeLasVistas.reiniciar();
+  marco?.ir({ vista: "carga" }, { sinAnimar: true });
+}
+
+// Los disparadores nuevos de lo que ya existía: la búsqueda, los filtros de la mesa y las acciones repetidas en Cruce.
+elemento<HTMLInputElement>("busqueda-planilla").addEventListener("input", (e) => {
+  const texto = e.currentTarget instanceof HTMLInputElement ? e.currentTarget.value : "";
+  cambiarLaRuta({ q: texto.trim() === "" ? undefined : texto });
+});
+elemento<HTMLButtonElement>("borrar-busqueda").addEventListener("click", () => {
+  cambiarLaRuta({ q: undefined });
+  elemento<HTMLInputElement>("busqueda-planilla").focus();
+});
+for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="filtro-cruce"]')) {
+  radio.addEventListener("change", () => {
+    cambiarLaRuta({ ver: verDeLaVista("cruce", radio.value), fila: undefined, linea: undefined });
+    vistaDeMesa.reiniciarPagina();
+  });
+}
+for (const id of ["exportar-cruce", "exportar-mesa"]) elemento<HTMLButtonElement>(id).addEventListener("click", () => botonExportar.click());
+
 // ------------------------------------------------------------------ Arranque
 
 // Tabla en tarjetas: al cambiar `display` algunos navegadores le quitan la semántica, así que los roles van explícitos.
@@ -1732,47 +2175,63 @@ for (const parte of tabla.querySelectorAll("thead, tbody")) parte.setAttribute("
 for (const tr of tabla.querySelectorAll("thead tr")) tr.setAttribute("role", "row");
 for (const th of tabla.querySelectorAll("thead th")) th.setAttribute("role", "columnheader");
 
-if (typeof ResizeObserver !== "undefined") new ResizeObserver(ajustarPaneles).observe(envoltorio);
-
-iniciarVentanas();
-iniciarPestanas((tab) => {
-  // El título de la página y el enlace «Ir al resultado» siguen a la pestaña que se está viendo.
-  if (tab.dataset.titulo) document.title = tab.dataset.titulo;
-  const saltar = document.querySelector<HTMLAnchorElement>("a.saltar");
-  const destino = tab.dataset.saltar === undefined ? null : document.getElementById(tab.dataset.saltar);
-  if (saltar && destino) {
-    saltar.dataset.destino = destino.id;
-    saltar.href = `#${destino.closest(".ventana")?.id ?? destino.id}`;
-    if (tab.dataset.saltarTexto) saltar.textContent = tab.dataset.saltarTexto;
-  }
-});
 iniciarGuia();
 
-// "Ordenar y antigüedad": abierto desde 40 rem (el mismo corte que pasa la planilla a tarjetas) y plegado en celular. Solo fija el
-// estado inicial y sigue al ancho mientras la persona no lo haya tocado; si lo abre o lo cierra ella, se respeta su elección.
-const bloqueAntiguedad = document.getElementById("barra-antiguedad");
-if (bloqueAntiguedad instanceof HTMLDetailsElement) {
-  const ancho = window.matchMedia("(min-width: 40rem)");
-  let elegidoPorLaPersona = false;
-  bloqueAntiguedad.open = ancho.matches;
-  bloqueAntiguedad.querySelector("summary")?.addEventListener("click", () => {
-    elegidoPorLaPersona = true;
-  });
-  ancho.addEventListener("change", () => {
-    if (!elegidoPorLaPersona) bloqueAntiguedad.open = ancho.matches;
-  });
-}
-
-// "Ir al resultado": si la ventana está plegada, se despliega antes de llevar el foco a su título.
-document.querySelector<HTMLAnchorElement>("a.saltar")?.addEventListener("click", (e) => {
-  e.preventDefault();
-  irA(document.getElementById(e.currentTarget instanceof HTMLElement ? (e.currentTarget.dataset.destino ?? "titulo-resultado") : "titulo-resultado"));
-});
-
-const enlaceCodigo = document.querySelector<HTMLAnchorElement>("#enlace-codigo");
-if (enlaceCodigo) {
+// «Código fuente»: se oculta mientras el repositorio no sea público (D5).
+for (const id of ["enlace-codigo", "enlace-codigo-mas"]) {
+  const enlaceCodigo = elemento<HTMLAnchorElement>(id);
   if (REPOSITORIO_PUBLICO) enlaceCodigo.href = URL_REPOSITORIO_PUBLICO;
-  (enlaceCodigo.closest("li") ?? enlaceCodigo).hidden = !REPOSITORIO_PUBLICO;
+  enlaceCodigo.hidden = !REPOSITORIO_PUBLICO;
 }
 
 renderTodo();
+
+marco = iniciarMarco({
+  hayDatos: () => filas.length > 0,
+  datosPropios: () => hayDatosPropios(filas),
+  existeFila: (n) => Number.isInteger(n) && n >= 1 && n <= filas.length,
+  existeLinea: (n) => (registro?.registros.some((r) => r.linea === n) ?? false) || (registro?.clavesRepetidas.some((c) => c.lineas.includes(n)) ?? false),
+  cargarEjemplo: reemplazarPorElEjemploCompleto,
+  alAplicar: alAplicarLaRuta,
+  alMostrarVista: (vista: Vista) => {
+    vistaDeRegla.alMostrar(vista === "cruce");
+    // «Pagos» se baja la primera vez que se abre; `cargarPagos` lo muestra al terminar si la persona sigue ahí.
+    if (vista === "pagos") void cargarPagos();
+    moduloDePagos?.vistaSaldo.alMostrar(vista === "pagos");
+  },
+  reiniciar: reiniciarLosDatos,
+});
+// Recién ahora el marco existe para el resto de la página: la primera lectura de la dirección (que puede cargar el ejemplo) ya puede pintar contadores y fecha.
+// Entrada desde el portafolio (`?ejemplo=1`): se abre con el lote de ejemplo ya cargado. La consulta se quita de la dirección (queda una sola entrada de historial, sin `?`) y, sin hash,
+// la entrada por defecto con datos es Cruce. Con un hash explícito se respeta la vista pedida. Los datos no se guardan entre visitas: al llegar la planilla siempre está vacía.
+const entroPorEjemplo = pideElEjemplo(location.search);
+if (entroPorEjemplo) {
+  try {
+    history.replaceState(null, "", `${location.pathname}${location.hash}`);
+  } catch {
+    // Sin permiso para reescribir la dirección: solo queda el `?` en la barra.
+  }
+  if (filas.length === 0) reemplazarPorElEjemploCompleto();
+}
+marco.resolver();
+if (entroPorEjemplo) marco.avisoEfimero("Se cargó el ejemplo completo.");
+
+/**
+ * La factura sin QR quedó completa en el cajón: la regla se mueve y se dice qué pasó. Si además cierra con el sistema, el cajón se cierra solo y el foco va al título de la regla (14.8.1);
+ * si no (el registro todavía no la tiene), el cajón queda abierto: lo que sigue es del registro, no de esta factura.
+ */
+function facturaCompletadaDesdeElCajon(id: number, cierra: boolean): void {
+  const r = reglaActual();
+  const completada = filas.find((f) => f.id === id);
+  marco?.avisoEfimero(anuncioDeFacturaCompletada(completada === undefined ? "" : referenciaDeLaFactura(completada), r.total, r.noCierran));
+  if (!cierra) return;
+  // El cajón se cierra por su cuenta: la dirección se reescribe sin `?fila=` (sin volver atrás en el historial, que borraría la escena que se acaba de dejar).
+  cajonConHistorial = false;
+  cambiarLaRuta({ escena: r.noCierran === 0 ? "conciliado" : "completada" });
+  const cerrar = (): void => {
+    elemento<HTMLDialogElement>("cajon").close();
+    vistaDeRegla.titulo().focus({ preventScroll: true });
+  };
+  if (document.documentElement.dataset["movimiento"] === "quieto" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) cerrar();
+  else window.setTimeout(cerrar, 700);
+}

@@ -186,12 +186,22 @@ describe("resumen sobre la planilla", () => {
   });
 
   it("la segunda línea separa errores y avisos, y dice lo que quedó sin controlar", () => {
-    expect(textoDetalleResumenControl(resumenControl(filas))).toBe("1 con error · 1 con aviso · 1 sin QR, sin controlar");
+    expect(textoDetalleResumenControl(resumenControl(filas))).toBe("1 con error y 1 con aviso · Aparte: 1 sin QR (sin controlar)");
     expect(textoDetalleResumenControl(resumenControl([{ controlada: true, observaciones: [error()] }, { controlada: true, observaciones: [error()] }]))).toBe("2 con errores");
     expect(textoDetalleResumenControl(resumenControl([limpia]))).toBe("");
-    expect(textoDetalleResumenControl(resumenControl([limpia, sinQr, sinQr]))).toBe("2 sin QR, sin controlar");
-    expect(textoDetalleResumenControl(resumenControl([limpia, duplicada]))).toBe("1 duplicada, marcada aparte");
-    expect(textoDetalleResumenControl(resumenControl([limpia, duplicada, duplicada]))).toBe("2 duplicadas, marcadas aparte");
+    expect(textoDetalleResumenControl(resumenControl([limpia, sinQr, sinQr]))).toBe("Aparte: 2 sin QR (sin controlar)");
+    expect(textoDetalleResumenControl(resumenControl([limpia, duplicada]))).toBe("Aparte: 1 duplicada (marcada aparte)");
+    expect(textoDetalleResumenControl(resumenControl([limpia, duplicada, duplicada]))).toBe("Aparte: 2 duplicadas (marcadas aparte)");
+  });
+
+  it("con todo a la vez, la segunda línea agrupa en tres bloques («·») y no pone cinco datos en fila", () => {
+    const todo = [
+      { controlada: true, observaciones: [error()] },
+      { controlada: true, conDesglose: true, observaciones: [aviso()] },
+      sinQr,
+      duplicada,
+    ];
+    expect(textoDetalleResumenControl(resumenControl(todo))).toBe("1 con error y 1 con aviso · 1 con desglose informado · Aparte: 1 sin QR (sin controlar) y 1 duplicada (marcada aparte)");
   });
 
   it("el tilde verde solo aparece si no hay observaciones y no queda nada sin controlar ni duplicado", () => {

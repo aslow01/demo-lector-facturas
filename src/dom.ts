@@ -12,6 +12,13 @@ export function pintarMensaje(destino: HTMLElement, texto: string, tono: TonoMen
   else destino.dataset.tono = tono;
 }
 
+/** El elemento de `index.html` con ese `id`. Si falta, lanza un error que lo nombra: es un error de programación, no de la persona. */
+export function elemento<T extends HTMLElement>(id: string): T {
+  const e = document.getElementById(id);
+  if (!e) throw new Error(`Falta el elemento #${id}`);
+  return e as T;
+}
+
 /** Crea un elemento, le pone clase y texto, y lo agrega al final de `padre`. */
 export function hijo<K extends keyof HTMLElementTagNameMap>(
   padre: HTMLElement,

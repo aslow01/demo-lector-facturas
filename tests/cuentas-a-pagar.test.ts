@@ -729,6 +729,29 @@ describe("revisión: referencias y facturas mínimas", () => {
     const base = { ...comprobanteVacio(), fecha: "2026-10-05", cuit: VALLE, tipoCmp: 1, ptoVta: 3, nroCmp: 1245, importe: 0.02, moneda: "PES" };
     const { facturas, omitidas } = facturasDeFilas([crearFila(1, "a.png", base), crearFila(2, "b.png", { ...base, nroCmp: 2, importe: 0.03 })]);
     expect(facturas.map((f) => f.id)).toEqual([2]);
-    expect(omitidas).toEqual([{ id: 1, motivo: expect.stringMatching(/centavos/) }]);
+    expect(omitidas).toEqual([{ id: 1, motivo: expect.stringMatching(/centavos/), codigo: "bajo-tolerancia" }]);
+  });
+
+  it("la tolerancia que se pide por opción es la que decide qué factura queda afuera (y lo que dice el motivo)", () => {
+    const base = { ...comprobanteVacio(), fecha: "2026-10-05", cuit: VALLE, tipoCmp: 1, ptoVta: 3, nroCmp: 1245, importe: 0.05, moneda: "PES" };
+    const filas = [crearFila(1, "a.png", base)];
+    expect(facturasDeFilas(filas).facturas.map((f) => f.id)).toEqual([1]);
+    const estricta = facturasDeFilas(filas, 5);
+    expect(estricta.facturas).toEqual([]);
+    expect(estricta.omitidas).toEqual([{ id: 1, motivo: expect.stringContaining("tolerancia de 5 centavos"), codigo: "bajo-tolerancia" }]);
+  });
+
+  it("cada omitida trae un código tipado, además del texto: el agrupado no depende de la frase", () => {
+    const base = { ...comprobanteVacio(), fecha: "2026-10-05", cuit: VALLE, tipoCmp: 1, ptoVta: 3, nroCmp: 1245, importe: 100, moneda: "PES" };
+    const filas = [
+      crearFila(1, "a.png", base),
+      crearFila(2, "b.png", base),
+      crearFila(3, "c.png", { ...base, nroCmp: null }),
+      crearFila(4, "d.png", { ...base, nroCmp: 4, tipoCmp: 3 }),
+      crearFila(5, "e.png", { ...base, nroCmp: 5, moneda: "DOL" }),
+      crearFila(6, "f.png", { ...base, nroCmp: 6, importe: 0 }),
+      crearFila(7, "g.png", { ...base, nroCmp: 7, importe: 0.01 }),
+    ];
+    expect(facturasDeFilas(filas).omitidas.map((o) => o.codigo)).toEqual(["copia", "faltan-datos", "nota-de-credito", "otra-moneda", "sin-importe", "bajo-tolerancia"]);
   });
 });

@@ -1,65 +1,15 @@
-/* Pestaña «Pagos»: barra de pestañas, panel, y las ventanas del conciliador de pagos (extracto, resultado, excepciones, facturas y pagos).
-   Reusa el lenguaje de las demás ventanas: marco, barra de título y de herramientas, zona de carga, protagonista, «Requieren atención»
-   y bloques de detalle. Aquí solo va lo propio: las pestañas, las dos tablas y la bandeja de excepciones.
-   Una pieza llama la atención (la cifra «Falta pagar»); el resto es calmo: un solo color por fila, en la franja izquierda. */
+/* Pagos (FA-04) en «Pie de rey» (la especificación de la interfaz, 14.9, 14.10.5 y 14.5.11; T13b): la «Regla de saldo» (la misma pieza que la regla de conciliación, medida en pesos), las excepciones como lista de
+   piezas, el renglón de totales y las dos tablas (facturas con su saldo y pagos con el porqué). Todo sale de los tokens del sistema y de `tokens-facturas.css`: ni colores ni medidas sueltas, ni consultas
+   de esquema de color, ni atributo `style`.
 
-/* ---------- Pestañas (módulos de la página) ---------- */
-.pestanas-barra {
-  border-bottom: 1px solid var(--c-borde-fuerte);
-}
-.pestanas {
-  display: flex;
-  gap: var(--e-1);
-  margin-bottom: -1px; /* la pestaña activa tapa el filo de la barra: parece unida al panel */
-}
-.pestanas [role="tab"] {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--e-2);
-  min-height: 2.75rem;
-  padding: 0 var(--e-4);
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: var(--r-2) var(--r-2) 0 0;
-  background: none;
-  color: var(--c-texto-2);
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-  transition: background-color var(--m-rapido) var(--m-curva), color var(--m-rapido) var(--m-curva);
-}
-.pestanas [role="tab"] .icono {
-  width: 1.125rem;
-  height: 1.125rem;
-}
-@media (hover: hover) {
-  .pestanas [role="tab"][aria-selected="false"]:hover {
-    background: var(--c-ventana-control-hover);
-    color: var(--c-texto);
-  }
-}
-.pestanas [role="tab"][aria-selected="true"] {
-  border-color: var(--c-borde-fuerte);
-  background: var(--c-escritorio);
-  color: var(--c-texto);
-  box-shadow: inset 0 3px 0 var(--c-acento);
-}
-.pestanas [role="tab"][aria-selected="true"] .icono {
-  color: var(--c-acento);
-}
-.pestanas [role="tab"]:focus-visible {
-  outline: 2px solid var(--c-foco);
-  outline-offset: -2px;
-}
-@media (max-width: 39.99rem) {
-  .pestanas [role="tab"] {
-    flex: 1;
-  }
-}
+   La regla de saldo NO se dibuja desde cero: es el `figure.regla` de Cruce (`cruce.css` trae la caja, la mordaza, el canto, el cursor, la zona, los tramos, la escala, la leyenda y la entrada) y acá solo va lo que
+   la hace distinta: la cifra «Falta pagar» encima de la caja, el importe dentro de la mordaza (sin tambores: contar dinero con centavos es ruido) y las tramas de sus tres materiales (impaga, parcial, antigua).
+   El DOM trae `--pagado` (fracción de lo pagado; `cruce.css` lo usa como `--cierran`), `--paso-marca` y, en cada tramo, `--medida`, siempre por `setProperty`.
 
-/* ---------- Panel: lo que antes colgaba directo de <main> ---------- */
+   El marco, la ficha (`.ventana*`) y los componentes (botones, etiquetas, filtros, zona de carga, vacíos y avisos) son de `marco.css` y `componentes.css`. Esta hoja no depende de `planilla.css`: lo que usa de ahí
+   (`.tabla-envoltorio`, `.detalle-bloque`, `.detalles-registro`, `.barra-pagos`) lo vuelve a decir acá, acotado a `#panel-pagos`, para que cambiar esa hoja no mueva Pagos. */
+
+/* ---------- Panel: lo que cuelga directo de <main> en las láminas de Carga, Cruce y Planilla ---------- */
 .panel {
   display: flex;
   flex-direction: column;
@@ -71,32 +21,399 @@
     gap: var(--e-5);
   }
 }
-.encabezado-pagos {
-  grid-template-columns: minmax(0, 1fr);
-}
 
-/* Hasta que se carga un extracto, las ventanas de lo que sale de él no existen (como la planilla sin comprobantes). */
+/* Hasta que se carga un extracto, las fichas de lo que sale de él no existen (la ficha del extracto y el vacío son lo único que hay). */
 #panel-pagos:not([data-con-extracto]) .ventana-con-extracto {
   display: none;
 }
-
-/* Las dos tablas de pagos no llevan relleno: la fila toca los bordes y la franja queda pegada al marco (como la planilla). */
-.ventana-pagos .ventana-interior {
-  gap: 0;
-  padding: 0;
+/* La nota del botón de ejemplo pertenece a la línea «qué hace»: va pegada a ella, no a una pieza nueva. */
+#pagos-ejemplo-nota {
+  max-width: 46rem;
+  margin-top: var(--e-2);
 }
-.ventana-pagos {
-  --margen-cabeza: 0rem;
+/* Sin ruido: «Ver un ejemplo de pagos» está en la cabecera y no hace falta repetirlo en cada vacío. En «sin extracto» el aviso de abajo queda como texto (el botón de la cabecera y el enlace de la ficha lo
+   hacen), y en «sin facturas» el enlace de la ficha sobra (la pieza de arriba tiene «Ir a Carga» y el ejemplo). Siguen en el DOM: son los `id` del contrato. */
+#panel-pagos #pagos-ejemplo-3,
+#panel-pagos:has(#pagos-sin-facturas:not([hidden])) .fuente-ejemplo {
+  display: none;
+}
+/* Destinos de desplazamiento y de foco (el enlace «Ver por qué» y los botones de «Requieren atención»): que el título no quede pegado al borde. */
+#panel-pagos :is(h2, h3) {
+  scroll-margin-top: var(--e-3);
 }
 
-/* ---------- Filtros de tres opciones: en angosto, una sola fila (la grilla de dos columnas dejaría un hueco) ---------- */
-@container ventana (max-width: 39.99rem) {
-  .filtros-de-tres {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* ---------- La Regla de saldo (14.9.1) ---------- */
+/* `cruce.css` le pone margen cero a toda `.regla`: en Pagos la separación con la línea «qué hace» es la de las demás piezas de la lámina. */
+.lamina > .regla-saldo {
+  margin-top: var(--e-4);
+}
+@media (min-width: 40rem) {
+  .lamina > .regla-saldo {
+    margin-top: var(--e-5);
+  }
+}
+/* La cifra monumental de Pagos, encima de la caja: «FALTA PAGAR» en técnica de 12 px y el importe en cartel. Es la única cifra grande de la pantalla y no tiene tambores. Baja con el ancho de la regla
+   (de 88 a 40 px) y, si un importe enorme no entra ni así, corta entre cifras en lugar de salirse. */
+.saldo-cifra {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0 0 var(--e-2);
+  min-width: 0;
+}
+.saldo-rotulo {
+  color: var(--c-tinta-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.saldo-rotulo:empty {
+  display: none;
+}
+.saldo-importe {
+  min-width: 0;
+  color: var(--c-tinta);
+  font-family: var(--t-familia-titulo);
+  font-stretch: var(--t-ancho-cifra);
+  font-size: clamp(2.5rem, 12cqi, var(--t-cifra-grande));
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: var(--t-peso-cifra);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+/* La línea de lectura («Pagado $ … de $ … · 16 facturas en pesos · …»): técnica de 13 px. */
+.saldo-lectura {
+  max-width: 64rem;
+  margin: 0 0 var(--e-3);
+  color: var(--c-tinta-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-chico);
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-wrap: pretty;
+}
+.saldo-lectura:empty {
+  display: none;
+}
+
+/* Dentro de la mordaza: «PAGADO» y el importe en técnica de 22 px. Si la mordaza no llega a 9 rem el importe se apaga entero (nunca «$ 36…»): la línea de lectura ya lo dice y no se repite afuera. */
+.mordaza-importe {
+  display: block;
+  font-family: var(--t-mono);
+  font-size: clamp(0px, calc((var(--w-mordaza) - 9rem) * 1000), 1.375rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* El relleno de la mordaza nunca pasa de lo que mide la mordaza: con una fracción pequeña (o con cero, nada pagado) un relleno fijo la haría más ancha que su parte y la zona se saldría de la caja. */
+.regla-saldo .mordaza {
+  padding-right: min(0.5rem, calc(var(--w-mordaza) * 0.2));
+  padding-left: min(0.875rem, calc(var(--w-mordaza) * 0.4));
+}
+/* Los tres materiales de la zona, que son los de Cruce con otro nombre: impaga reciente (rayado fino: es trabajo pendiente), con pago parcial (rayado ámbar) y con N días o más (la zona roja). La
+   palabra y el número van siempre en la leyenda y en la placa del tramo: el material no se lee solo por el dibujo. */
+.regla-saldo .regla-zona .tramo[data-material="impaga"] {
+  background-image: var(--trama-falta);
+}
+.regla-saldo .regla-zona .tramo[data-material="parcial"] {
+  background-image: var(--trama-rev);
+}
+.regla-saldo .regla-zona .tramo[data-material="antigua"] {
+  background-color: var(--c-antigua-fondo);
+  background-image: var(--trama-antigua);
+}
+.regla-saldo .regla-zona .tramo[data-material="antigua"]:focus-visible {
+  outline-color: var(--c-foco-oscuro);
+}
+.regla-saldo .leyenda-item[data-material="impaga"] .muestra-trama {
+  background-image: var(--trama-falta);
+}
+.regla-saldo .leyenda-item[data-material="parcial"] .muestra-trama {
+  background-image: var(--trama-rev);
+}
+.regla-saldo .leyenda-item[data-material="antigua"] .muestra-trama {
+  background-color: var(--c-antigua-fondo);
+  background-image: var(--trama-antigua);
+}
+/* La escala en pesos: los números son anchos («$ 400.000,00») y los de las marcas del medio chocaban con el total y con el «$ 0,00» cuando la regla es angosta. Un número intermedio se apaga (la marca
+   queda) si le falta lugar a cada lado: 5,5 rem hasta el origen y 8,5 rem hasta el total. El origen y el total (los extremos) siempre se ven. Es el mismo «interruptor por medida» de `cruce.css`. */
+.regla-saldo .escala-numero {
+  font-size: max(
+    min(clamp(0px, calc((var(--pos, 0) * 100cqi - 5.5rem) * 1000), var(--t-rotulo)), clamp(0px, calc(((1 - var(--pos, 0)) * 100cqi - 8.5rem) * 1000), var(--t-rotulo))),
+    clamp(0px, calc((var(--pos, 0) - 0.95) * 100000px), var(--t-rotulo)),
+    clamp(0px, calc((0.05 - var(--pos, 0)) * 100000px), var(--t-rotulo))
+  );
+}
+/* Con centavos, cada número mide unos 7 rem y los de dos marcas vecinas (5 rem de paso) se pisaban: de los números intermedios queda uno de cada dos (las marcas quedan todas, y el origen y el total
+   siempre). Con pocos números intermedios se ve igual: la cifra que falta está en la leyenda y en la tabla. */
+.regla-saldo .escala-numero:nth-child(even):not(:first-child):not(:last-child) {
+  display: none;
+}
+/* Todo pagado: no hay zona, ni cota ni leyenda (el DOM las oculta); la caja es toda mordaza. */
+.regla-saldo[data-estado="todo-pagado"] .regla-zona {
+  display: none;
+}
+
+/* Regla angosta (por debajo de 45 rem): caja más baja, leyenda en dos columnas y sin el importe de cada renglón (está en la tabla). Mide la regla, no la ventana. */
+@container regla (max-width: 44.99rem) {
+  .regla-saldo .regla-caja {
+    height: 7.5rem;
+  }
+  .regla-saldo .leyenda-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--e-3);
+  }
+  .regla-saldo .leyenda-linea {
+    display: none;
   }
 }
 
-/* ---------- Tablas ---------- */
+/* El renglón de totales (14.9.4): lo que se concilia y lo que queda afuera, con su «Ver por qué». */
+.pagos-totales {
+  max-width: 64rem;
+  margin: var(--e-3) 0 0;
+  color: var(--c-tinta-2);
+  font-size: var(--t-chico);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pagos-totales a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  color: var(--c-pleno-texto);
+  font-weight: 600;
+}
+.pagos-totales[hidden] {
+  display: none;
+}
+
+/* ---------- La ficha del extracto ---------- */
+/* Con extracto cargado la ficha se reduce al renglón de la zona (el nombre, «Cambiar» y «Quitar extracto»): lo que explica cómo armar el archivo ya no hace falta. */
+#panel-pagos[data-con-extracto] #interior-extracto > :not(.zona-fila) {
+  display: none;
+}
+
+/* ---------- Excepciones: una pieza por tipo (14.9.2) ----------
+   Sin marco de ficha: las piezas son hojas sueltas sobre el papel, cada una con su precinto de 6 px a la izquierda (la trama o el color del tono) y su globo con la cantidad arriba a la derecha. El título
+   de la ficha conserva su filete de tinta. Ningún fondo de color lleno: el rojo grande de Pagos es solo el de la regla. */
+#excepciones-pagos {
+  background: none;
+  border-color: transparent;
+}
+#excepciones-pagos .ventana-barra {
+  padding-inline: 0;
+  border-bottom: 0;
+}
+#excepciones-pagos .ventana-interior {
+  padding: var(--e-2) 0 0;
+}
+#interior-excepciones-pagos .atencion-nada {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-3) var(--e-4);
+  background: var(--c-hoja);
+  border: 1px solid var(--c-filete-medio);
+  border-left: 6px solid var(--c-ok-r);
+  color: var(--c-tinta-2);
+}
+#panel-pagos .detalles-registro.excepciones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--e-3);
+}
+/* Desde 56 rem, dos columnas en el orden de lectura de 14.9.2 (1 y 2 a la izquierda, 3 y 4 a la derecha…): las piezas son de alturas muy distintas y una grilla por filas dejaba huecos. */
+@container interior (min-width: 56rem) {
+  #panel-pagos .detalles-registro.excepciones {
+    display: block;
+    column-count: 2;
+    column-gap: var(--e-4);
+  }
+  #panel-pagos .pieza-excepcion {
+    margin-bottom: var(--e-4);
+    break-inside: avoid;
+  }
+}
+#panel-pagos .pieza-excepcion {
+  --forma-color: var(--c-neutro-t);
+  --forma: none;
+  --pr-color: var(--c-neutro-r);
+  --pr-trama: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  min-width: 0;
+  padding: var(--e-3) var(--e-4) var(--e-3) calc(var(--e-4) + 6px);
+  background: var(--c-hoja);
+  border: 1px solid var(--c-filete-medio);
+  border-top: var(--b-fuerte) solid var(--c-tinta);
+  border-radius: var(--r-0);
+}
+/* El precinto. */
+#panel-pagos .pieza-excepcion::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--b-fuerte));
+  bottom: -1px;
+  left: -1px;
+  width: 6px;
+  background-color: var(--pr-color);
+  background-image: var(--pr-trama);
+}
+#panel-pagos .pieza-excepcion[data-tono="diferencia"] {
+  --forma-color: var(--c-diferencia-t);
+  --forma: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); /* rombo */
+  --pr-color: var(--c-crit-relleno);
+  --pr-trama: var(--tx-roja);
+}
+#panel-pagos .pieza-excepcion[data-tono="revisar"] {
+  --forma-color: var(--c-revisar-t);
+  --forma: polygon(50% 4%, 100% 96%, 0 96%); /* triángulo */
+  --pr-color: var(--c-hoja);
+  --pr-trama: var(--trama-rev);
+}
+#panel-pagos .pieza-excepcion[data-tono="neutro"] {
+  --forma-color: var(--c-neutro-t);
+  --forma: polygon(8% 8%, 92% 8%, 92% 92%, 8% 92%); /* cuadrado */
+  --pr-color: var(--c-neutro-r);
+  --pr-trama: none;
+}
+/* Dos copias del mismo pago: dos cuadrados que se pisan (la forma de «duplicado» y de «misma operación»). */
+#panel-pagos #exc-duplicados,
+#panel-pagos #exc-operacion {
+  --forma: polygon(evenodd, 0 0, 70% 0, 70% 30%, 100% 30%, 100% 100%, 30% 100%, 30% 70%, 0 70%, 0 0, 30% 30%, 30% 70%, 70% 70%, 70% 30%, 30% 30%);
+}
+/* El título con su forma antes de la palabra (la forma no va sola: está la palabra), y lugar a la derecha para el globo. */
+#panel-pagos .pieza-excepcion h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: 1.5rem;
+  padding-right: 2.25rem;
+  font-size: var(--t-h3);
+  font-weight: var(--t-peso-fuerte);
+  line-height: 1.3;
+}
+#panel-pagos .pieza-excepcion h3::before {
+  content: "";
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  background: var(--forma-color);
+  clip-path: var(--forma);
+}
+#panel-pagos .pieza-excepcion .nota {
+  margin: 0;
+  color: var(--c-tinta-2);
+  font-size: var(--t-chico);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+#panel-pagos .pieza-excepcion ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: excepcion;
+}
+#panel-pagos .pieza-excepcion li {
+  padding: var(--e-2) 0;
+  border-top: 1px solid var(--c-filete);
+  font-size: var(--t-tabla);
+  font-variant-numeric: tabular-nums lining-nums;
+  counter-increment: excepcion;
+}
+#panel-pagos .pieza-excepcion li.lista-resto {
+  color: var(--c-tinta-2);
+  font-size: var(--t-chico);
+  counter-increment: none;
+}
+#panel-pagos .pieza-excepcion li .exc-linea,
+#panel-pagos .pieza-excepcion li .exc-motivo,
+#panel-pagos .pieza-excepcion li .exc-candidatas {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#panel-pagos .pieza-excepcion li .exc-linea {
+  font-weight: var(--t-peso-fuerte);
+}
+#panel-pagos .pieza-excepcion li .exc-motivo,
+#panel-pagos .pieza-excepcion li .exc-candidatas {
+  margin-top: 0.125rem;
+  color: var(--c-tinta-2);
+  font-size: var(--t-chico);
+  line-height: 1.45;
+}
+/* El globo con la cantidad de renglones: lo cuenta la hoja (un contador CSS) y es decorativo (el texto alternativo vacío lo saca del árbol de accesibilidad: el nombre de la pieza y los renglones ya lo
+   dicen). Una lista que se recortó («y 12 más») no lleva globo: mostraría lo dibujado y no el total. */
+#panel-pagos .pieza-excepcion ul::after {
+  content: counter(excepcion);
+  content: counter(excepcion) / "";
+  position: absolute;
+  top: var(--e-3);
+  right: var(--e-4);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: 0.25rem;
+  background: var(--c-hoja);
+  border: var(--b-control) solid var(--c-tinta);
+  border-radius: var(--r-redondo);
+  color: var(--c-tinta);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 700;
+  line-height: 1;
+}
+#panel-pagos .pieza-excepcion ul:has(> .lista-resto)::after {
+  display: none;
+}
+
+/* ---------- Las dos fichas de tablas ---------- */
+#panel-pagos .ventana-pagos .ventana-interior {
+  gap: 0;
+  padding: 0;
+}
+#panel-pagos .barra-pagos {
+  flex-wrap: wrap;
+}
+/* Son tres filtros: se acomodan en renglones en lugar de desplazarse con un desvanecido (el «Pagadas» no tiene que quedar escondido a 360 px). */
+#panel-pagos .filtros {
+  flex-wrap: wrap;
+  padding: 0;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@container ventana (max-width: 44.99rem) {
+  #panel-pagos .barra-pagos {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #panel-pagos .barra-pagos .boton-exportar {
+    align-self: flex-start;
+    order: -1;
+    min-height: var(--alto-tactil);
+  }
+}
+#panel-pagos .tabla-envoltorio {
+  overflow-x: auto; /* red de seguridad: no debería activarse a ningún ancho */
+  scroll-margin-top: var(--e-3);
+}
+
+/* ---------- Tablas densas (14.5.11) ----------
+   Encabezado en técnica de 12 px mayúsculas con filete de 1,5 px en tinta, fila de 46 px como mínimo, cifras a la derecha en técnica y un precinto de 6 px a la izquierda con la trama del material. Las
+   facturas pagadas y los pagos emparejados no llevan nada. */
 .tabla-pagos {
   width: 100%;
   border-collapse: separate;
@@ -107,50 +424,55 @@
 .tabla-pagos th {
   height: 2.5rem;
   padding: var(--e-2) var(--e-3);
-  background: var(--c-superficie-2);
-  border-bottom: 1px solid var(--c-borde);
-  color: var(--c-texto-3);
+  background: var(--c-hoja);
+  border-bottom: var(--b-fuerte) solid var(--c-tinta);
+  color: var(--c-tinta-3);
+  font-family: var(--t-mono);
   font-size: var(--t-rotulo);
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 500;
   letter-spacing: 0.06em;
+  line-height: 1.3;
   text-align: left;
   text-transform: uppercase;
   vertical-align: middle;
 }
 .tabla-pagos td {
   padding: var(--e-3);
-  border-bottom: 1px solid var(--c-borde);
+  border-bottom: 1px solid var(--c-filete);
   vertical-align: top;
 }
 .tabla-pagos tbody tr:last-child td {
   border-bottom: 0;
 }
+.tabla-pagos th:first-child,
+.tabla-pagos td:first-child {
+  padding-left: var(--e-4);
+}
 
 /* Anchos: la columna de texto (la factura, el motivo) toma lo que sobra. */
 .tabla-facturas-pagos .p-estado {
-  width: 9.5rem;
+  width: 8.75rem;
 }
 .tabla-facturas-pagos .p-fecha {
-  width: 6.25rem;
+  width: 5.75rem;
 }
 .tabla-facturas-pagos .p-importe {
-  width: 8.25rem;
+  width: 7.75rem;
 }
 .tabla-facturas-pagos .p-dias {
-  width: 4rem;
+  width: 3.75rem;
 }
 .tabla-lista-pagos .p-linea {
   width: 3.75rem;
 }
 .tabla-lista-pagos .p-estado {
-  width: 12.5rem;
+  width: 11rem;
 }
 .tabla-lista-pagos .p-pago {
-  width: 15rem;
+  width: 13rem;
 }
 .tabla-lista-pagos .p-importe {
-  width: 8.5rem;
+  width: 8rem;
 }
 .tabla-pagos th.p-importe,
 .tabla-pagos td.p-importe,
@@ -159,35 +481,41 @@
   text-align: right;
 }
 
+/* Cifras en técnica; el saldo, lo único en negrita de la fila. */
 .tabla-pagos td.p-importe {
-  font-weight: 600;
+  font-family: var(--t-mono);
   font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 600;
   white-space: nowrap;
 }
-.tabla-pagos td.p-pagado,
-.tabla-pagos td.p-saldo {
+.tabla-pagos td.p-pagado {
   font-weight: 400;
 }
 .tabla-pagos td.p-saldo {
-  font-weight: 600;
+  font-weight: 700;
 }
 .tabla-pagos td.p-fecha,
 .tabla-pagos td.p-dias,
 .tabla-pagos td.p-linea {
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-chico);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .tabla-pagos td.p-linea {
-  color: var(--c-texto-3);
+  color: var(--c-tinta-3);
+}
+.tabla-pagos .sin-dato {
+  color: var(--c-tinta-3);
 }
 .tabla-pagos .linea-1 {
   display: block;
-  font-weight: 600;
+  font-weight: var(--t-peso-fuerte);
 }
 .tabla-pagos .linea-2 {
   display: block;
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
   font-family: var(--t-mono);
   font-size: var(--t-chico);
 }
@@ -202,7 +530,7 @@
 .tabla-pagos .detalle-pago {
   display: block;
   margin-top: var(--e-1);
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
   font-size: var(--t-chico);
   line-height: 1.4;
 }
@@ -217,16 +545,16 @@
   margin-top: var(--e-1);
 }
 
-/* Qué hizo el cruce con un pago: las facturas aplicadas en negrita, el porqué en suave y los avisos en el tono de aviso. */
+/* Qué hizo el cruce con un pago: las facturas aplicadas en negrita, el porqué en suave y los avisos con su triángulo. */
 .pago-factura {
   display: block;
-  font-weight: 600;
+  font-weight: var(--t-peso-fuerte);
   font-variant-numeric: tabular-nums;
 }
 .pago-porque {
   display: block;
   margin-top: var(--e-1);
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
   font-size: var(--t-chico);
   line-height: 1.45;
 }
@@ -243,62 +571,72 @@
   line-height: 1.4;
 }
 .pago-aviso .icono {
+  flex: none;
   width: 1rem;
   height: 1rem;
   margin-top: 0.0625rem;
 }
-
+/* El pago duplicado no cuenta: su importe se tacha. */
+.tabla-lista-pagos tr[data-estado="duplicado"] .p-importe {
+  color: var(--c-tinta-2);
+  text-decoration: line-through;
+}
 .tabla-pagos .fila-vacia td {
   padding: var(--e-4);
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
 }
 
-/* Estado visual de la fila: una sola señal de color, la franja izquierda. */
+/* El precinto de la fila. Un solo dibujo por material: falta pagar (rayado fino), pago parcial (rayado ámbar), antigua (la zona roja; tiene prioridad), y en la lista de pagos, para revisar (rayado
+   ámbar), duplicado (cuadriculado ámbar) y sin factura (la zona roja). */
 .tabla-pagos tbody tr {
-  --franja: transparent;
-}
-.tabla-facturas-pagos tr[data-estado="pagada"] {
-  --franja: var(--c-ok-r);
-}
-.tabla-facturas-pagos tr[data-estado="parcial"] {
-  --franja: var(--c-revisar-r);
+  --pr-color: transparent;
+  --pr-trama: none;
+  --pr-filete: transparent;
 }
 .tabla-facturas-pagos tr[data-estado="impaga"] {
-  --franja: var(--c-pendiente-r);
+  --pr-color: var(--c-hoja);
+  --pr-trama: var(--trama-falta);
+  --pr-filete: var(--c-tinta);
 }
-.tabla-lista-pagos tr[data-estado="emparejado"] {
-  --franja: var(--c-ok-r);
+.tabla-facturas-pagos tr[data-estado="parcial"] {
+  --pr-color: var(--c-hoja);
+  --pr-trama: var(--trama-rev);
 }
-.tabla-lista-pagos tr[data-estado="revisar"],
+.tabla-facturas-pagos tr[data-estado][data-antigua] {
+  --pr-color: var(--c-antigua-fondo);
+  --pr-trama: var(--trama-antigua);
+  --pr-filete: transparent;
+}
+.tabla-lista-pagos tr[data-estado="revisar"] {
+  --pr-color: var(--c-hoja);
+  --pr-trama: var(--trama-rev);
+}
 .tabla-lista-pagos tr[data-estado="duplicado"] {
-  --franja: var(--c-revisar-r);
+  --pr-color: var(--c-hoja);
+  --pr-trama: var(--trama-dup);
 }
 .tabla-lista-pagos tr[data-estado="sin-factura"] {
-  --franja: var(--c-diferencia-r);
+  --pr-color: var(--c-crit-relleno);
+  --pr-trama: var(--tx-roja);
 }
 .tabla-pagos tbody tr > td:first-child {
-  box-shadow: inset 4px 0 0 var(--franja);
+  position: relative;
 }
-/* El pago duplicado no cuenta: su importe se tacha como el de una factura duplicada en la planilla. */
-.tabla-lista-pagos tr[data-estado="duplicado"] .p-importe {
-  text-decoration: line-through;
-  color: var(--c-texto-2);
+.tabla-pagos tbody tr > td:first-child::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+  background-color: var(--pr-color);
+  background-image: var(--pr-trama);
+  border-right: 1px solid var(--pr-filete);
 }
 @media (hover: hover) {
   .tabla-pagos tbody tr:hover > td {
-    background: var(--c-superficie-2);
+    background: var(--c-papel-2);
   }
-}
-.tabla-pagos tbody tr:focus {
-  outline: none;
-}
-/* El foco de una fila se ve con contorno (el tinte solo lo refuerza: contra la superficie no alcanza el contraste de 3:1). */
-.tabla-pagos tbody tr:focus-visible {
-  outline: 2px solid var(--c-foco);
-  outline-offset: -2px;
-}
-.tabla-pagos tbody tr:focus-visible > td {
-  background: var(--c-acento-suave);
 }
 
 /* «Mostrar las N restantes»: cierra la tabla cuando se recortó. */
@@ -306,44 +644,34 @@
   display: flex;
   justify-content: center;
   padding: var(--e-3) var(--e-4);
-  border-top: 1px solid var(--c-borde);
+  border-top: 1px solid var(--c-filete);
 }
 
-/* ---------- Excepciones ---------- */
-.detalle-bloque li .exc-linea,
-.detalle-bloque li .exc-motivo,
-.detalle-bloque li .exc-candidatas {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.detalle-bloque li .exc-linea {
-  font-weight: 600;
-}
-.detalle-bloque li .exc-motivo,
-.detalle-bloque li .exc-candidatas {
-  margin-top: 0.125rem;
-  color: var(--c-texto-2);
-  font-size: var(--t-chico);
-  line-height: 1.45;
-}
-#interior-excepciones-pagos .atencion-nada {
-  color: var(--c-texto-2);
-}
-
-/* ---------- Disposición en lista: contenedor «interior» de menos de 62 rem (la misma tabla, redibujada con CSS) ----------
+/* ---------- Tarjetas: el interior de la ficha mide menos de 56 rem (la misma tabla, redibujada con CSS) ----------
+   Siete columnas no entran en menos de 56 rem (a 45 rem, la medida de 14.5.11, a la factura le quedarían menos de 10 rem): la tarjeta empieza antes que en la mesa de Cruce, que tiene cuatro. Cada fila es una hoja con la
+   cabeza de 1,5 px en tinta y el precinto a la izquierda; los rótulos de columna salen de `data-etiqueta`.
    Facturas:  [Estado + antigüedad]                    Pagos:  [Resultado]                $ 118.470,50
               Factura A 0003-00001245                          Línea 3
-              30-99000001-4 · detalle                          fecha / CUIT / referencia
-              30-99000001-4 · detalle                          Factura aplicada y el porqué
-              FECHA     IMPORTE    PAGADO
+              30-99000001-4 · detalle                          fecha · CUIT · referencia
+              FECHA     IMPORTE    PAGADO                      Factura aplicada y el porqué
               SALDO     DÍAS                                                                              */
-@container interior (max-width: 61.99rem) {
-  .tabla-envoltorio {
+@container ventana (max-width: 55.99rem) {
+  /* El interior es el contenedor «interior»: su relleno lo decide la ficha que lo contiene (con relleno cero, ficha e interior miden lo mismo). */
+  #panel-pagos .ventana-pagos .ventana-interior {
+    padding: var(--e-3);
+  }
+}
+@container interior (max-width: 55.99rem) {
+  #panel-pagos .tabla-envoltorio {
     overflow: visible;
   }
   .tabla-pagos,
   .tabla-pagos tbody {
     display: block;
+  }
+  .tabla-pagos tbody {
+    display: grid;
+    gap: var(--e-3);
   }
   .tabla-pagos thead {
     position: absolute;
@@ -354,32 +682,47 @@
     clip-path: inset(50%);
   }
   .tabla-pagos tbody tr {
+    position: relative;
     display: grid;
     align-items: start;
     column-gap: var(--e-3);
     row-gap: var(--e-2);
-    padding: var(--e-3);
-    border-bottom: 1px solid var(--c-borde);
-    box-shadow: inset 4px 0 0 var(--franja);
+    padding: var(--e-3) var(--e-3) var(--e-3) calc(var(--e-3) + 6px);
+    background: var(--c-hoja);
+    border: 1px solid var(--c-filete-medio);
+    border-top: var(--b-fuerte) solid var(--c-tinta);
   }
-  .tabla-pagos tbody tr:last-child {
-    border-bottom: 0;
+  .tabla-pagos tbody tr::before {
+    content: "";
+    position: absolute;
+    top: calc(-1 * var(--b-fuerte));
+    bottom: -1px;
+    left: -1px;
+    width: 6px;
+    background-color: var(--pr-color);
+    background-image: var(--pr-trama);
+    border-right: 1px solid var(--pr-filete);
   }
   .tabla-pagos tbody tr > td,
   .tabla-pagos tbody tr > td:first-child {
     display: block;
-    width: auto; /* los anchos de columna son de la tabla; en lista manda la grilla */
+    width: auto; /* los anchos de columna son de la tabla; en tarjeta manda la grilla */
     padding: 0;
     border: 0;
     background: none;
-    box-shadow: none;
+  }
+  .tabla-pagos tbody tr > td:first-child::after {
+    display: none;
+  }
+  .tabla-pagos tbody tr:last-child td {
+    border-bottom: 0;
   }
   @media (hover: hover) {
     .tabla-pagos tbody tr:hover > td {
       background: none;
     }
     .tabla-pagos tbody tr:hover {
-      background: var(--c-superficie-2);
+      background: var(--c-papel-2);
     }
   }
   .tabla-pagos td.p-importe,
@@ -389,19 +732,10 @@
   }
 
   /* Facturas: arriba el estado y la factura; abajo los cinco datos en una grilla que se acomoda al ancho. */
+  /* Siete rótulos y un importe de «$ 118.470,50» no entran de a tres en 20 rem (se tocaban): se acomodan por lo que cabe, de 7 rem como mínimo. */
   .tabla-facturas-pagos tbody tr {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr));
     column-gap: var(--e-2);
-  }
-  .tabla-facturas-pagos .p-fecha,
-  .tabla-facturas-pagos .p-importe,
-  .tabla-facturas-pagos .p-dias {
-    font-size: var(--t-chico);
-  }
-  @container interior (min-width: 36rem) {
-    .tabla-facturas-pagos tbody tr {
-      grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-    }
   }
   .tabla-facturas-pagos .p-estado,
   .tabla-facturas-pagos .p-factura {
@@ -411,13 +745,15 @@
   .tabla-facturas-pagos .p-importe,
   .tabla-facturas-pagos .p-dias {
     min-width: 0;
+    font-size: var(--t-chico);
   }
   .tabla-facturas-pagos td[data-etiqueta]:not(.p-estado):not(.p-factura)::before {
     content: attr(data-etiqueta);
     display: block;
-    color: var(--c-texto-3);
+    color: var(--c-tinta-3);
+    font-family: var(--t-mono);
     font-size: var(--t-rotulo);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: 0.06em;
     line-height: 1.3;
     text-transform: uppercase;
@@ -453,7 +789,6 @@
   .tabla-lista-pagos .p-linea {
     grid-column: 1 / -1;
     grid-row: 2;
-    font-size: var(--t-chico);
   }
   .tabla-lista-pagos .p-linea::before {
     content: "Línea ";
@@ -478,14 +813,40 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pestanas [role="tab"] {
-    transition: none;
+/* ---------- Colores forzados (contraste alto de Windows) ----------
+   Las formas del título de cada pieza y los precintos pasan al color del texto (los fondos se pierden con los colores forzados); la palabra y el filete llevan el resto. */
+@media (forced-colors: active) {
+  #panel-pagos .pieza-excepcion h3::before {
+    background: CanvasText;
+  }
+  #panel-pagos .pieza-excepcion::before,
+  .tabla-pagos tbody tr > td:first-child::after,
+  .tabla-pagos tbody tr::before {
+    background: CanvasText;
+    background-image: none;
+  }
+  .tabla-pagos tbody tr:is([data-estado="pagada"], [data-estado="emparejado"]) > td:first-child::after,
+  .tabla-pagos tbody tr:is([data-estado="pagada"], [data-estado="emparejado"])::before {
+    background: none;
+  }
+  .regla-saldo .regla-zona .tramo[data-material="antigua"] {
+    background-image: none;
   }
 }
 
-@media print {
-  .pestanas-barra {
-    display: none;
+/* ---------- Texto muy agrandado (1.4.4, T16 ronda 1) ----------
+   Como en la Planilla: con el interior de la ficha de menos de 14 rem (celular con el texto al 200 %) las cifras, las fechas y las etiquetas pueden partirse en lugar de ensanchar la página. */
+@container interior (max-width: 13.99rem) {
+  .tabla-pagos td,
+  .tabla-pagos td.p-importe,
+  .tabla-pagos td.p-fecha,
+  .tabla-pagos td.p-dias,
+  .tabla-pagos td.p-linea,
+  .tabla-pagos .codigo,
+  .tabla-pagos .etiqueta-estado,
+  .tabla-pagos .detalle-pago {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }

@@ -1,0 +1,710 @@
+/* Carga (FA-01) en «Pie de rey» (la especificación de la interfaz, 14.10.2 y 14.5.6 a 14.5.9; T13): la lectora (el campo pleno de la lámina), el fichero de miniaturas, las dos fichas de carga con sus
+   zonas, el registro como papel continuo, «Ver el cruce» y la frase de privacidad.
+   La zona misma (`.zona` y sus estados), los mensajes, los botones y las fichas son de `componentes.css` y de `marco.css`: acá va el lugar de cada pieza y lo propio de Carga.
+   Reglas de la hoja: ninguna cifra de datos escrita a mano (los siete campos, los renglones y las miniaturas salen del DOM), ningún texto sobre trama (los datos de la lectora van en una placa
+   lisa del color del pleno), esquinas rectas, filetes y no sombras, y sin consultas de esquema de color ni hexadecimales. Lo que se toca (miniaturas y papel continuo) es papel claro también de noche:
+   usa los `--obj-*` (la miniatura es un botón y el anillo de foco no puede ser el de un objeto: por eso no lleva la clase `.objeto`, toma los tokens de objeto directo). */
+
+/* ---------- La lámina en columnas ----------
+   Una columna hasta 45 rem. Desde 45 rem, dos: 6/6 hasta 60 rem (la lectora apila el plano y los datos) y 7/5 desde 60 rem (el plano y los datos, lado a lado).
+   Se miden sobre el ancho de la propia lámina (contenedor «carga») y no sobre el de la ventana: la consulta de ventana no sigue al tamaño del texto (1.4.4), la de contenedor sí, porque el rem
+   de adentro es el real. Con el texto al doble, 45 rem son 1440 px y la lámina queda en una sola columna en vez de partir las palabras letra por letra. Con el texto normal, a 1024 y a 1280 px
+   de ventana la lámina mide unos 725 y 965 px: las mismas dos disposiciones de antes. */
+.carga-marco {
+  container: carga / inline-size;
+  min-width: 0;
+}
+.carga-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--e-5);
+}
+.carga-izq,
+.carga-der {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+  min-width: 0;
+}
+@container carga (min-width: 45rem) {
+  .carga-cuerpo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* A la derecha las dos fichas van una debajo de la otra. */
+  .carga-der .fuentes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container carga (min-width: 60rem) {
+  .carga-cuerpo {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+.bajada-nota {
+  max-width: 62ch;
+}
+
+/* ---------- La lectora: el campo pleno de Carga (14.10.2) ----------
+   Grano y rejilla del sistema, borde de 2 px en tinta, la regla graduada en el canto izquierdo y otra abajo (decoradas con fondos: no hay elementos de más). Angosta, todo en una columna:
+   rótulo, plano (hasta 14 rem de alto), datos en dos columnas y la placa. Ancha, el plano a la izquierda y los datos a la derecha. */
+.lectora {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e-3);
+  min-width: 0;
+  padding: 1rem 1rem 1.375rem 2.125rem;
+  background-color: var(--c-pleno);
+  background-image: var(--tx-pleno);
+  background-size: auto, 3rem 3rem, 3rem 3rem;
+  background-position: 0 0, -1px -1px, -1px -1px;
+  border: var(--b-caja) solid var(--c-tinta);
+  color: var(--c-sobre-pleno);
+}
+.lectora::before,
+.lectora::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.7;
+}
+.lectora::before {
+  inset: 0 auto 0 0;
+  width: 0.875rem;
+  border-right: 1px solid color-mix(in srgb, var(--c-sobre-pleno) 40%, transparent);
+  background:
+    repeating-linear-gradient(to bottom, var(--c-sobre-pleno) 0 1px, transparent 1px 8px) right top / 0.375rem 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--c-sobre-pleno) 0 1.5px, transparent 1.5px 40px) right top / 0.75rem 100% no-repeat;
+}
+.lectora::after {
+  inset: auto 0 0 0.875rem;
+  height: 0.625rem;
+  background:
+    repeating-linear-gradient(to right, var(--c-sobre-pleno) 0 1px, transparent 1px 9px) left bottom / 100% 0.375rem no-repeat,
+    repeating-linear-gradient(to right, var(--c-sobre-pleno) 0 1px, transparent 1px 45px) left bottom / 100% 0.625rem no-repeat;
+}
+.lectora-rotulo {
+  color: var(--c-sobre-pleno-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* El plano de la factura: líneas del color del texto sobre el pleno, sin ningún dato escrito. Los siete globos son los de la lista de al lado. */
+.lectora-plano {
+  justify-self: center;
+  min-width: 0;
+}
+.plano {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 11.5rem; /* angosto: el primer cuadro a 390 × 844 tiene que mostrar la lectora entera (14.10.2 deja hasta 14 rem) */
+  overflow: visible;
+  color: var(--c-sobre-pleno);
+}
+.plano .pf-l {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: miter;
+}
+.plano .pf-caja {
+  fill: var(--c-pleno);
+  stroke-width: 2;
+}
+.plano .pf-barra {
+  fill: currentColor;
+  opacity: 0.32;
+}
+.plano .pf-suave {
+  opacity: 0.14;
+}
+.plano pattern rect {
+  fill: currentColor;
+}
+.plano .pf-modulos {
+  opacity: 0.75;
+}
+/* Las esquinas de enfoque alrededor del QR: el lector lo encontró. */
+.plano .pf-enfoque {
+  fill: none;
+  stroke: var(--c-crit-relleno);
+  stroke-width: 3;
+  stroke-linecap: square;
+}
+.plano .pf-globo circle {
+  fill: var(--c-pleno);
+  stroke: currentColor;
+  stroke-width: 1.3;
+}
+.plano .pf-globo text {
+  fill: currentColor;
+  font-family: var(--t-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* Lo que trae el QR, campo por campo, sobre una placa lisa del color del pleno (el texto nunca va sobre el grano). Cada dato lleva el globo de su marca en el plano. */
+.lectora-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--e-4);
+  min-width: 0;
+  background: var(--c-pleno);
+  border-top: var(--b-fuerte) solid var(--c-sobre-pleno);
+  counter-reset: dato;
+}
+.lectora-dato {
+  counter-increment: dato;
+  position: relative;
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: 0.25rem 0.25rem 0.25rem 1.875rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-sobre-pleno) 26%, transparent);
+}
+/* El CAE es el dato más largo: en la lectora angosta ocupa el renglón entero. */
+.lectora-dato[data-campo="codAut"] {
+  grid-column: 1 / -1;
+}
+.lectora-dato::before {
+  content: counter(dato);
+  content: counter(dato) / "";
+  position: absolute;
+  top: 50%;
+  left: 0.125rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  translate: 0 -50%;
+  border: var(--b-control) solid currentColor;
+  border-radius: var(--r-redondo);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 700;
+  line-height: 1;
+}
+/* Con el texto al doble los siete datos no entran de a dos (cada columna quedaba en 30 px de texto): una sola columna cuando la lámina mide menos de 14 rem (a 320 px con el texto normal mide 18). */
+@container carga (max-width: 13.99rem) {
+  .lectora-datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lectora-dato dt {
+  overflow-wrap: anywhere;
+  color: var(--c-sobre-pleno-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.lectora-dato dd {
+  font-family: var(--t-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow-wrap: anywhere;
+}
+/* La dirección leída del QR (si la hay): técnica de 12 px que parte por palabra, también sobre una placa lisa. */
+.lectora-direccion {
+  padding: 0.25rem 0.375rem;
+  background: var(--c-pleno);
+  color: var(--c-sobre-pleno);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.lectora-direccion:empty {
+  display: none;
+}
+
+/* La placa de estado de la lectura: palabra + forma + color (nunca el color solo). Lisa, con el borde del color del texto del pleno para separarse de él. */
+.lectora-estado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-2);
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0.4375rem 0.625rem;
+  border: var(--b-control) solid var(--c-sobre-pleno);
+  background: var(--c-hoja);
+  color: var(--c-tinta);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.lectora-estado::before {
+  content: "";
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: 0.1875rem;
+  background: currentColor;
+}
+.lectora-estado[data-tono="neutro"]::before {
+  clip-path: inset(15%);
+}
+.lectora-estado[data-tono="ok"] {
+  background: var(--c-ok-fondo);
+  color: var(--c-ok);
+}
+.lectora-estado[data-tono="ok"]::before {
+  border-radius: var(--r-redondo);
+}
+.lectora-estado[data-tono="revisar"] {
+  background: var(--c-aten-fondo);
+  color: var(--c-aten);
+}
+.lectora-estado[data-tono="revisar"]::before {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+/* Sin QR o dato dudoso grave: placa roja con su palabra («No se encontró el código QR»). */
+.lectora-estado[data-tono="diferencia"] {
+  background: var(--c-crit-relleno);
+  color: var(--c-sobre-solido);
+}
+.lectora-estado[data-tono="diferencia"]::before {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+/* Con el plano chico (la lectora de una columna angosta, de menos de 32 rem, y la de 6/6 de 45 a 60 rem: 130 px de ancho contra 300 del dibujo) los globos miden 8 px y sus cifras 4 px: marcas
+   sin dato (regla 24). Ahí el plano queda como dibujo y la correspondencia la dan los siete datos de abajo, con sus globos de 20 px (T16, ronda 1). Con el plano de 240 px (14 px de globo) siguen. */
+@container carga (max-width: 31.99rem) or ((min-width: 45rem) and (max-width: 59.99rem)) {
+  .plano .pf-globo {
+    display: none;
+  }
+}
+
+/* Ancho: el plano a la izquierda y los datos a la derecha (con la lámina de 32 a 45 rem y desde 60 rem). Entre 45 y 60 rem la lectora queda a 6/6 y apila el plano y los datos. Mismo contenedor que las columnas. */
+@container carga ((min-width: 32rem) and (max-width: 44.99rem)) or (min-width: 60rem) {
+  .lectora {
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: var(--e-5);
+    align-items: start;
+  }
+  .lectora-rotulo,
+  .lectora-estado,
+  .lectora-direccion {
+    grid-column: 1 / -1;
+  }
+  .lectora-plano {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+  .plano {
+    width: 100%;
+    height: auto;
+  }
+  .lectora-datos {
+    grid-column: 2;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lectora-dato {
+    padding: 0.375rem 0.25rem 0.375rem 2.125rem;
+  }
+  .lectora-dato::before {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .lectora-dato[data-campo="codAut"] {
+    grid-column: auto;
+  }
+  .lectora-dato dd {
+    font-size: 1.125rem;
+  }
+}
+
+/* ---------- «Ver un ejemplo completo» ----------
+   Con la lectora vacía es el botón principal (primario de tinta). Con datos, deja de serlo: pasa a secundario y pierde su nota. */
+.arranque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-4);
+  margin: 0;
+}
+.arranque .nota {
+  max-width: 36ch;
+}
+body[data-hay-datos] .arranque .boton {
+  --_fondo: var(--c-hoja);
+  --_texto: var(--c-tinta);
+  --_borde: var(--c-tinta);
+  --_hover: var(--c-papel-2);
+}
+body[data-hay-datos] .arranque .nota {
+  display: none;
+}
+@media (max-width: 39.99rem) {
+  .arranque {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .arranque .boton {
+    width: 100%;
+  }
+}
+/* Una sola columna y sin datos: el botón principal va ARRIBA de la lectora (T17: a 360 × 800 quedaba a 762 px, debajo de la barra inferior de 736). La lectora no tiene nada que se pueda
+   enfocar, así que el orden de foco no cambia; con datos vuelve a su lugar (ahí el fichero es lo primero que se ve). */
+@container carga (max-width: 44.99rem) {
+  body:not([data-hay-datos]) .arranque {
+    order: -1;
+  }
+}
+
+/* ---------- El fichero: las facturas leídas, de pie, como en una caja de archivo ----------
+   Miniaturas de 44 × 52 px, objetos de papel claro también de noche. La elegida sube, toma el cobalto de la franja y deja su número en blanco; las que tienen algo llevan su marca arriba
+   a la derecha (rombo: sin QR; triángulo: revisar). Una sola parada de Tab con flechas (lo hace el código). Angosto, una sola fila que se desplaza. */
+.fichero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 0.5rem 0.25rem;
+  border-bottom: 1px dashed var(--c-filete-medio);
+}
+.miniatura,
+.miniatura-mas {
+  box-sizing: border-box;
+  height: 3.25rem;
+  border-radius: var(--r-chapa);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 700;
+  line-height: 1;
+}
+.miniatura {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 0 0.3125rem;
+  background: var(--obj-hoja);
+  border: var(--b-control) solid var(--obj-tinta);
+  border-top: 4px solid var(--obj-franja);
+  box-shadow: var(--s-pieza);
+  color: var(--obj-tinta);
+  cursor: pointer;
+  transition:
+    translate var(--m-medio) var(--m-curva),
+    box-shadow var(--m-medio) var(--m-curva);
+}
+@media (hover: hover) {
+  .miniatura:hover {
+    translate: 0 -0.25rem;
+    box-shadow: var(--s-flotante);
+  }
+}
+.miniatura:active {
+  translate: 0 0.0625rem;
+}
+.miniatura[aria-current="true"] {
+  background: var(--obj-franja);
+  border-color: var(--obj-franja);
+  box-shadow: var(--s-flotante);
+  color: var(--obj-sobre-franja);
+  translate: 0 -0.375rem;
+}
+/* La marca de lo que tiene algo: una forma arriba a la derecha, sobre el borde (no depende del color). */
+.miniatura[data-marca]::before {
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  right: -0.375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.miniatura[data-marca="revisar"]::before {
+  background: var(--obj-aten-relleno);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.miniatura[data-marca="sin-qr"] {
+  border-color: var(--obj-crit);
+  border-top-color: var(--obj-crit-relleno);
+}
+.miniatura[data-marca="sin-qr"]::before {
+  background: var(--obj-crit-relleno);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.miniatura[aria-current="true"][data-marca="sin-qr"] {
+  border-color: var(--obj-franja);
+}
+.miniatura-mas {
+  display: flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  background: var(--c-hoja);
+  border: var(--b-control) dashed var(--c-control);
+  color: var(--c-pleno-texto);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+/* Por debajo de 45 rem el fichero es una sola fila que se desplaza (sin barra visible). */
+@media (max-width: 44.99rem) {
+  .fichero {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-inline: 0.5rem 1.5rem;
+  }
+  .fichero::-webkit-scrollbar {
+    display: none;
+  }
+  .fichero > li {
+    flex: none;
+  }
+}
+
+/* ---------- Las dos fichas: lo que cada una trae adentro ---------- */
+.fuente-explicacion {
+  max-width: 62ch;
+  color: var(--c-tinta-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.fuente-ejemplo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-3);
+  margin: 0;
+}
+
+/* Pegar direcciones del QR: la etiqueta, el cuadro y el botón, uno debajo del otro. */
+.url {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-2);
+  padding: var(--e-2) 0 var(--e-2) var(--e-4);
+  border-left: 1px solid var(--c-filete-medio);
+}
+.url label {
+  font-size: var(--t-chico);
+  font-weight: 600;
+}
+
+/* La zona a todo el ancho y, debajo, «Quitar registro» como botón de texto alineado a la derecha. */
+.zona-fila {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--e-1);
+}
+.zona-fila .zona {
+  min-width: 0;
+}
+.zona-fila .boton-texto {
+  align-self: flex-end;
+}
+
+/* ---------- El registro como papel continuo (objeto, 14.10.2) ----------
+   Los primeros renglones del registro interpretados, con perforaciones a los lados (decorativas, hechas con fondos) y bandas alternas. Es papel claro también de noche: los agujeros dejan ver la ficha. */
+#interior-registro {
+  --agujero: var(--c-hoja);
+}
+.papel-continuo {
+  position: relative;
+  min-width: 0;
+  padding: 0.5rem 1.625rem 0.625rem;
+  overflow: hidden;
+  background: var(--obj-hoja);
+  border: 1px solid var(--c-filete-medio);
+  border-top: 0;
+  box-shadow: inset 0 0.375rem 0.375rem -0.375rem color-mix(in srgb, var(--obj-tinta) 30%, transparent);
+}
+.papel-continuo::before,
+.papel-continuo::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.125rem;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 0.9375rem, var(--agujero) 0 3.4px, color-mix(in srgb, var(--obj-tinta) 32%, transparent) 3.6px 4.4px, transparent 4.6px) 0 0 / 1.125rem 1.375rem repeat-y;
+}
+.papel-continuo::before {
+  left: 0;
+  border-right: 1px dashed var(--c-filete-medio);
+}
+.papel-continuo::after {
+  right: 0;
+  border-left: 1px dashed var(--c-filete-medio);
+}
+.papel-continuo-titulo {
+  margin: 0 0 0.25rem;
+  color: var(--obj-tinta-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.papel-continuo-lista {
+  min-width: 0;
+}
+/* Cada renglón en dos líneas (el ancho de la ficha no alcanza para una): arriba la línea del registro y el CUIT, abajo el tipo con el número, y el importe a la derecha. */
+.papel-continuo-lista li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.1875rem 0.25rem;
+  color: var(--obj-tinta);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.papel-continuo-lista li:nth-child(even) {
+  background: var(--c-banda);
+}
+.papel-continuo-lista .renglon-linea {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--obj-tinta-2);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.papel-continuo-lista .codigo {
+  grid-column: 2;
+  grid-row: 1;
+}
+.papel-continuo-lista li > :nth-child(3) {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.papel-continuo-lista .num {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: center;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+.papel-continuo-resto {
+  margin: 0.25rem 0 0;
+  color: var(--obj-tinta-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  line-height: 1.3;
+}
+.papel-continuo-resto:empty {
+  display: none;
+}
+
+/* ---------- «Ver el cruce» y la frase de privacidad ---------- */
+.carga-cruce {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-4);
+  margin: 0;
+}
+.carga-cruce .nota {
+  max-width: 36ch;
+}
+/* Con facturas cargadas, «Ver el cruce» es lo que sigue y no se pierde al fondo de la lámina (a 1440 × 900 quedaba 480 px debajo del primer cuadro): se queda pegado al borde de abajo de la ventana
+   (arriba de la barra inferior en el celular) como una nota de hoja con sombra dura, igual que la llamada ① de Cruce, y vuelve a su lugar al llegar al final. Deshabilitado no se pega. */
+.carga-cruce:has(#ver-cruce:not(:disabled)) {
+  position: sticky;
+  bottom: var(--e-4);
+  z-index: 5;
+  box-sizing: border-box;
+  padding: var(--e-3) var(--e-4);
+  background: var(--c-hoja);
+  border: var(--b-fuerte) solid var(--c-tinta);
+  box-shadow: 2px 2px 0 var(--c-tinta);
+}
+@media (max-width: 63.99rem) {
+  .carga-cruce:has(#ver-cruce:not(:disabled)) {
+    bottom: calc(var(--alto-pestanas) + env(safe-area-inset-bottom, 0px) + var(--e-3));
+  }
+}
+/* En una sola columna la ficha de la derecha deja de ser una caja aparte: sus piezas son hijas directas de la lámina, y así «Ver el cruce» se pega a lo largo de toda ella y no solo de su ficha. */
+@container carga (max-width: 44.99rem) {
+  .carga-der {
+    display: contents;
+  }
+}
+.carga-cruce .nota[hidden] {
+  display: none;
+}
+@media (max-width: 39.99rem) {
+  .carga-cruce {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .carga-cruce .boton {
+    width: 100%;
+  }
+}
+.privacidad {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin: 0;
+  color: var(--c-tinta-2);
+  font-size: var(--t-chico);
+}
+.privacidad .icono {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--c-pleno-texto);
+}
+
+/* ---------- Colores forzados: la lectora pierde el relleno y queda con su borde y su texto del sistema ---------- */
+@media (forced-colors: active) {
+  .lectora,
+  .lectora-datos {
+    background: Canvas;
+    color: CanvasText;
+    forced-color-adjust: auto;
+  }
+  .lectora-dato::before,
+  .miniatura[aria-current="true"] {
+    border-color: CanvasText;
+  }
+  .miniatura[aria-current="true"] {
+    outline: 3px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .plano .pf-globo circle {
+    fill: Canvas;
+  }
+}
+
+/* ---------- Impresión: la lectora y el fichero no se imprimen ---------- */
+@media print {
+  .lectora,
+  .fichero {
+    display: none;
+  }
+}

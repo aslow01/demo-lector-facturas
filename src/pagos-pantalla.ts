@@ -65,6 +65,19 @@ export const LIMITE_FILAS_PAGOS = 100;
 
 type FiltroListaPagos = "todos" | "emparejados" | "excepciones";
 
+/** Lo que la regla de saldo (`vista-saldo.ts`) necesita saber cada vez que Pagos se redibuja. */
+export interface EstadoDePagos {
+  /** `null` si no hay extracto cargado. */
+  conciliacion: ConciliacionPagos | null;
+  /** Las facturas de la planilla que no entran al cruce de pagos, con su motivo. */
+  omitidas: readonly FacturaOmitida[];
+  /** Cuántas facturas de la planilla se pueden conciliar con pagos (pesos, completas, sin copias). */
+  pagables: number;
+  /** Hay un extracto cargado y leído. */
+  hayExtracto: boolean;
+  umbral: number;
+}
+
 export interface ContextoPagos {
   /** Las filas de la planilla de facturas: de ahí salen las facturas que se concilian. */
   filas: () => readonly Fila[];
@@ -74,6 +87,8 @@ export interface ContextoPagos {
   umbral: () => number;
   /** Mensaje para lectores de pantalla (región de estado de la página). */
   anunciar: (texto: string) => void;
+  /** Se llama después de cada redibujado, con los datos para la regla de saldo (T9: `src/vista-saldo.ts`). */
+  alPintar?: (estado: EstadoDePagos) => void;
 }
 
 export interface ControlPagos {
@@ -490,6 +505,7 @@ export function iniciarPagos(ctx: ContextoPagos): ControlPagos {
     resumen.hidden = !hay;
     metaResultadoEl.textContent = metaResultadoPagos(c);
     menor.textContent = hay && conc !== null ? lineaMenorPagos(TOLERANCIA_CENTAVOS_POR_DEFECTO, conc.referencia) : "";
+    ctx.alPintar?.({ conciliacion: c, omitidas: conc?.omitidas ?? [], pagables: conc?.facturas.length ?? 0, hayExtracto: hay, umbral: conc?.umbral ?? ctx.umbral() });
     if (!hay || c === null || conc === null || lectura === null) {
       cuerpoFacturas.replaceChildren();
       cuerpoPagos.replaceChildren();

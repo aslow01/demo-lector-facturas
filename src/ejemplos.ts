@@ -1,10 +1,12 @@
 // Facturas de ejemplo 100 % ficticias. Las empresas, los CUIT, los importes y los CAE son inventados.
 // Se cargan como direcciones de QR (no hay imágenes): el flujo de ejemplo no depende de archivos.
 
-import { formatearImporte } from "./comprobante.ts";
+import type { Campo } from "./comprobante.ts";
+import { claveDeLinea, formatearImporte } from "./comprobante.ts";
+import { leerRegistro } from "./conciliacion.ts";
 import { armarCuit } from "./cuit.ts";
 import type { Fila } from "./planilla.ts";
-import { armarUrlQr } from "./qr-arca.ts";
+import { armarUrlQr, leerUrlQr } from "./qr-arca.ts";
 
 export interface Ejemplo {
   /** Nombre de archivo ficticio que se muestra en la columna "Archivo" (`ejemplo-01.png`…). El QR no trae razón social. */
@@ -280,4 +282,76 @@ export function registroEjemploCompleto(): string {
     [guiones(CUIT_FICTICIOS[c.emisor]), String(c.tipoCmp), String(c.ptoVta), String(c.nroCmp), formatearImporte(c.importe), ...c.desglose].join(";"),
   );
   return [`${encabezado};Neto;IVA;Otros;Vencimiento CAE`, ...baseLineas.map((l) => `${l};;;;`), ...nuevas].join("\r\n") + "\r\n";
+}
+
+// ---------------------------------------------------------------- Registro corregido (P3: la escena «Conciliado» de Cruce)
+
+/** Fecha fija para armar el lote del que sale el registro corregido: el texto resultante no depende del día en que se pide. */
+const HOY_DEL_REGISTRO_CORREGIDO = new Date(2026, 10, 12, 12);
+
+/**
+ * Los datos con los que se completa a mano la factura sin QR del lote de ejemplo (la 11), campo por campo y en el texto que escribiría una persona. Son inventados, y el registro
+ * corregido ya trae su línea: así, completada la fila, cierra con el sistema. El cajón y la escena (`?escena=completada`) usan esta lista para no inventar valores aparte.
+ */
+export const CAMPOS_DE_LA_FACTURA_SIN_QR_DE_EJEMPLO: ReadonlyArray<readonly [Campo, string]> = [
+  ["cuit", CUIT_FICTICIOS.transportes],
+  ["tipoCmp", "6"],
+  ["ptoVta", "1"],
+  ["nroCmp", "905"],
+  ["fecha", "28/10/2026"],
+  ["moneda", "PES"],
+  ["importe", "14.520,00"],
+];
+
+function conGuiones(cuit: string): string {
+  return `${cuit.slice(0, 2)}-${cuit.slice(2, 10)}-${cuit.slice(10)}`;
+}
+
+/**
+ * El registro del sistema de ejemplo DESPUÉS de completar lo pendiente: lo que exportaría el sistema una vez corregido lo que `registroEjemploCompleto` tiene mal. Es lo que cruza el
+ * paso «Cruzar el registro corregido de ejemplo» de la llamada (14.7.2) y lo que deja la escena «Conciliado». Sale del registro de ejemplo completo, sin ninguna cifra aparte:
+ *  - la factura con otro importe queda con el de la factura, y la cargada con otro emisor, con el CUIT correcto;
+ *  - el comprobante cargado dos veces queda una sola vez;
+ *  - se suman las facturas del lote que el sistema no tenía (las que faltaban y las dudosas, ya revisadas) y la que se completa a mano (`CAMPOS_DE_LA_FACTURA_SIN_QR_DE_EJEMPLO`);
+ *  - las dos líneas cargadas que nunca se recibieron siguen ahí: no son facturas del lote y la regla no las cuenta.
+ * Determinístico y ficticio. Las copias de la planilla no las arregla ningún registro: se quitan en el paso 2.
+ */
+export function registroCorregidoEjemplo(): string {
+  const { transportes } = CUIT_FICTICIOS;
+  const [encabezado = "", ...base] = registroEjemploCompleto().trimEnd().split("\r\n");
+  const vistas = new Set<string>();
+  const lineas: string[] = [];
+  for (const linea of base) {
+    const celdas = linea.split(";");
+    const [, , ptoVta = "", nroCmp = ""] = celdas;
+    const clave = `${ptoVta}|${nroCmp}`;
+    if (clave === "2|31" && vistas.has(clave)) continue; // el mismo comprobante, cargado dos veces
+    vistas.add(clave);
+    if (clave === "1|876") celdas[4] = "45.200,00"; // la factura dice 45.200,00
+    if (clave === "1|902") celdas[0] = conGuiones(transportes); // el emisor es Transportes, no Insumos del Valle
+    lineas.push(celdas.join(";"));
+  }
+
+  const lectura = leerRegistro([encabezado, ...lineas].join("\r\n") + "\r\n");
+  if (lectura instanceof Error) throw lectura; // el registro de ejemplo propio siempre se lee: si no, está roto el ejemplo
+  const presentes = new Set(lectura.registros.map(claveDeLinea));
+  for (const ejemplo of generarEjemplosCompletos(HOY_DEL_REGISTRO_CORREGIDO)) {
+    if (ejemplo.url === null) continue;
+    const c = leerUrlQr(ejemplo.url);
+    if (c instanceof Error || c.tipoCmp === null || c.ptoVta === null || c.nroCmp === null || c.importe === null) continue;
+    const clave = claveDeLinea({ cuit: c.cuit, tipoCmp: c.tipoCmp, ptoVta: c.ptoVta, nroCmp: c.nroCmp });
+    if (presentes.has(clave)) continue;
+    presentes.add(clave);
+    lineas.push([conGuiones(c.cuit), c.tipoCmp, c.ptoVta, c.nroCmp, formatearImporte(c.importe), "", "", "", ""].join(";"));
+  }
+  const dato = (campo: Campo): string => CAMPOS_DE_LA_FACTURA_SIN_QR_DE_EJEMPLO.find(([c]) => c === campo)?.[1] ?? "";
+  lineas.push([conGuiones(dato("cuit")), dato("tipoCmp"), dato("ptoVta"), dato("nroCmp"), dato("importe"), "", "", "", ""].join(";"));
+  return [encabezado, ...lineas].join("\r\n") + "\r\n";
+}
+
+/**
+ * `true` si en la planilla hay al menos una fila que no es del ejemplo (la escena y el registro corregido son solo del ejemplo: con datos propios no se usan). Con la planilla vacía, `false`.
+ */
+export function hayDatosPropios(filas: ReadonlyArray<Pick<Fila, "origen" | "detalle">>): boolean {
+  return filas.some((f) => !esFilaDeEjemplo(f));
 }

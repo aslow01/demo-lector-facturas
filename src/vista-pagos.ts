@@ -8,6 +8,7 @@ import { formatearCuit } from "./cuit.ts";
 import type { LecturaExtracto, Pago } from "./extracto.ts";
 import type { NombreIcono } from "./iconos.ts";
 import type { EstadoZona, EtiquetaVista, TextosZona, Tono } from "./vista.ts";
+import { AYUDA_DE_LOS_CSV } from "./limites.ts";
 
 const pesos = (n: number): string => formatearMonto("PES", n);
 
@@ -386,7 +387,7 @@ export function textoErrorExtracto(mensaje: string, hayExtractoActivo: boolean):
 export function textosZonaExtracto(estado: EstadoZona, d: { tactil: boolean; cantidad: number; origen: string; error: string }): TextosZona {
   const vacia: TextosZona = {
     titulo: d.tactil ? "Elegir CSV" : "Arrastre el CSV aquí o elíjalo",
-    ayuda: "Hasta 2 MB y 20.000 líneas.",
+    ayuda: AYUDA_DE_LOS_CSV,
     accion: "",
   };
   switch (estado) {

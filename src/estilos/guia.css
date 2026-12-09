@@ -1,279 +1,303 @@
-/* Guía "¿Cómo funciona?" (sin IA): botón (la guía minimizada), globo de primera visita y panel en tres modos.
-   El comportamiento (abrir, cerrar, modos, pasos, resaltado) es de src/guia.ts.
-   Nunca parece un asistente: sin avatar, sin burbujas, sin "escribiendo…". Es una ventana más del escritorio. */
+/* Cómo funciona (FA-00) en «Pie de rey» (la especificación de la interfaz, 14.10.1; T13): la lámina de la guía, sin IA y que nunca se abre sola. Las pestañas «Pasos» y «Preguntas frecuentes» (ARIA, con flechas, Inicio
+   y Fin: lo hace `guia.ts`), los cuatro pasos visibles a la vez con su globo y su enlace a la lámina, el atajo al lote conciliado y las preguntas como detalles plegables.
+   Sin campo pleno (14.2, regla 1): el único pleno es la pestaña elegida y los globos son de papel. El plano (el recorrido dibujado) va a la izquierda desde 64 rem; por debajo no se dibuja.
+   La guía flotante de la etapa 2 (botón, globo de primera visita, modos «barra» y «acoplado», minimizar) se fue con las láminas (decisión P1 a): su hoja se borró.
+   Ninguna cifra escrita a mano (los globos numeran con un contador), esquinas rectas, filetes y no sombras, sin consultas de esquema de color ni hexadecimales. */
 
-/* ---------- Botón de apertura: está en la barra superior, junto a "Volver al portafolio" ----------
-   Ya no flota sobre la página (tapaba contenido a todos los anchos). La guía minimizada es la barra de abajo (modo "barra"). */
-.guia-ancla {
-  margin-left: auto;
+.guia {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  max-width: 100%;
-}
-.guia-abrir {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--e-2);
-  min-height: 2.75rem;
-  padding: 0 var(--e-3);
-  border: 1px solid var(--c-borde-fuerte);
-  border-radius: var(--r-2);
-  background: var(--c-superficie);
-  color: var(--c-texto);
-  font-size: var(--t-tabla);
-  font-weight: 600;
-  line-height: 1.2;
-  /* Con el texto al 200 % en 320 px el rótulo pasa a dos renglones en lugar de ensanchar la página. */
-  max-width: 100%;
-  cursor: pointer;
-}
-.guia-abrir .icono {
-  width: 1.125rem;
-  height: 1.125rem;
-  color: var(--c-acento);
-}
-@media (hover: hover) {
-  .guia-abrir:hover {
-    background: var(--c-ventana-control-hover);
-  }
-}
-.guia-abrir:active {
-  transform: translateY(1px);
 }
 
-/* ---------- Aviso de primera visita: una nota en el flujo, bajo la barra superior (no flota: no tapa el título) ---------- */
-.guia-globo {
+/* ---------- Pestañas «Pasos» y «Preguntas frecuentes» ----------
+   Cajas de 36 px (44 por debajo de 64 rem) pegadas a la hoja de abajo. La elegida lleva el pleno, como un filtro elegido. */
+.guia-pestanas {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--e-3);
-  margin-bottom: var(--e-3);
-  padding: 0 var(--e-1) 0 var(--e-4);
-  border: 1px solid var(--c-ventana-borde);
-  border-radius: var(--r-3);
-  background: var(--c-superficie);
-  font-size: var(--t-tabla);
-  line-height: 1.4;
-}
-.guia-globo p {
-  flex: 1 1 8rem;
-  padding-block: var(--e-2);
-}
-.guia-globo .boton-enlace {
-  flex: none;
-  min-height: 2.75rem;
-  font-weight: 600;
-}
-.guia-globo-cerrar {
+  gap: 0.375rem;
+  margin-bottom: -1px; /* se apoya sobre el filete de la hoja */
   position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin: 0 0 0 auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--c-texto-2);
-  cursor: pointer;
-}
-.guia-globo-cerrar::before {
-  content: "";
-  position: absolute;
-  inset: 0.375rem;
-  border-radius: var(--r-2);
-}
-.guia-globo-cerrar .icono {
-  position: relative;
-  width: 1.125rem;
-  height: 1.125rem;
-}
-.guia-globo-cerrar:focus-visible {
-  outline: none;
-}
-.guia-globo-cerrar:focus-visible::before {
-  outline: 2px solid var(--c-foco);
-  outline-offset: 1px;
-}
-@media (hover: hover) {
-  .guia-globo-cerrar:hover {
-    color: var(--c-texto);
-  }
-  .guia-globo-cerrar:hover::before {
-    background: var(--c-ventana-control-hover);
-  }
-}
-
-/* ---------- Panel: el <dialog> con anatomía de ventana ---------- */
-.guia {
-  flex-direction: column;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--c-ventana-borde);
-  background: var(--c-superficie);
-  color: var(--c-texto);
-  font-size: var(--t-cuerpo);
-}
-/* display solo con la guía abierta: si no, se pisaría el display:none del <dialog> cerrado. */
-.guia[open] {
-  display: flex;
-}
-.guia::backdrop {
-  background: rgb(0 0 0 / 0.4);
-}
-
-.guia .ventana-barra {
-  flex: none;
-  flex-wrap: nowrap;
-  column-gap: var(--e-1);
-}
-/* El paso y el título se recortan con "…" antes de empujar los controles a otro renglón. */
-.guia .ventana-barra h2,
-.guia .ventana-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.guia .ventana-barra h2 {
-  flex: 0 0 auto;
-}
-.guia .ventana-meta {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-left: 0;
-  padding-left: var(--e-2);
-}
-.guia .ventana-controles {
-  flex: none;
-}
-/* 320 px (accesibilidad M4): "¿Cómo funciona?" y "Paso 1 de 4" tienen que entrar enteros junto a los dos controles. El ícono de la barra
-   es decorativo (aria-hidden): en un teléfono muy angosto cede su lugar al texto. */
-@media (max-width: 23rem) {
-  .guia[data-modo="hoja"] .ventana-barra > .ventana-icono {
-    display: none;
-  }
-}
-.guia:focus-within .ventana-barra {
-  box-shadow: inset 0 2px 0 var(--c-acento);
-}
-
-/* Pestañas: subrayado de 2 px en la activa (no el control segmentado de los filtros, para no confundirlos). */
-.guia-pestanas {
-  flex: none;
-  justify-content: flex-start;
-  gap: var(--e-1);
-  min-height: 2.75rem;
-  padding: 0 var(--e-3);
+  z-index: 1;
 }
 .guia-pestanas [role="tab"] {
-  position: relative;
-  min-height: 2.75rem;
-  margin-bottom: -1px;
-  padding: 0 var(--e-3);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--c-texto-2);
-  font-weight: 500;
+  min-height: var(--alto-control);
+  padding: 0 var(--e-4);
+  background: var(--c-hoja);
+  border: var(--b-control) solid var(--c-control);
+  border-radius: var(--r-1);
+  color: var(--c-tinta-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
 }
-.guia-pestanas [role="tab"][aria-selected="true"] {
-  border-bottom-color: var(--c-acento);
-  color: var(--c-texto);
-  font-weight: 600;
-}
 @media (hover: hover) {
-  .guia-pestanas [role="tab"]:hover {
-    color: var(--c-texto);
+  .guia-pestanas [role="tab"][aria-selected="false"]:hover {
+    border-color: var(--c-tinta);
+    background: var(--c-papel-2);
+    color: var(--c-tinta);
   }
 }
-
-/* Interior desplazable. */
-.guia-interior {
-  display: block;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--e-4);
+.guia-pestanas [role="tab"][aria-selected="true"] {
+  background: var(--c-pleno);
+  border-color: var(--c-pleno);
+  color: var(--c-sobre-pleno);
 }
-.guia-interior [role="tabpanel"] {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e-3);
+.guia-pestanas [role="tab"]:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--c-foco);
+  outline-offset: 2px;
+}
+
+/* ---------- La hoja de la guía: hoja lisa con la cabeza de 1,5 px en tinta, como una ficha ---------- */
+.guia-interior {
+  min-width: 0;
+  margin-top: var(--e-3);
+  padding: var(--e-4);
+  background: var(--c-hoja);
+  border: 1px solid var(--c-filete-medio);
+  border-top: var(--b-fuerte) solid var(--c-tinta);
+}
+@media (min-width: 40rem) {
+  .guia-interior {
+    padding: var(--e-5);
+  }
 }
 .guia-interior [role="tabpanel"][hidden] {
   display: none;
 }
 
-/* Puntos de pasos: botones de 44 px con un círculo de 12 px; el actual, relleno de acento. */
-.guia-puntos {
-  display: flex;
-  margin-left: calc(-1 * var(--e-4));
+/* ---------- Pasos: el plano a la izquierda y la lista a la derecha (desde 64 rem) ---------- */
+.guia-plano {
+  display: none;
 }
-.guia-punto {
-  position: relative;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
+@media (min-width: 64rem) {
+  .guia-interior [role="tabpanel"]:not([hidden]):has(.guia-pasos) {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: var(--e-6);
+    align-items: start;
+  }
+  .guia-plano {
+    display: block;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    position: sticky;
+    top: calc(var(--alto-lamina) + var(--e-4));
+    padding: var(--e-3);
+    background-color: var(--c-papel);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--c-pleno-texto) 14%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--c-pleno-texto) 14%, transparent) 1px, transparent 1px),
+      linear-gradient(color-mix(in srgb, var(--c-pleno-texto) 6%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--c-pleno-texto) 6%, transparent) 1px, transparent 1px);
+    background-size: 2.5rem 2.5rem, 2.5rem 2.5rem, 0.5rem 0.5rem, 0.5rem 0.5rem;
+    border: 1px solid var(--c-filete-medio);
+  }
+  .guia-pasos {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .guia-atajo {
+    grid-column: 2;
+    grid-row: 2;
+  }
 }
-.guia-punto::before {
-  content: "";
-  position: absolute;
-  inset: 50% auto auto 50%;
-  width: 0.75rem;
-  height: 0.75rem;
-  border: 1.5px solid var(--c-acento);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-.guia-punto[aria-current="step"]::before {
-  background: var(--c-acento);
-}
-.guia-punto:focus-visible {
-  outline: none;
-}
-.guia-punto:focus-visible::before {
-  outline: 2px solid var(--c-foco);
-  outline-offset: 3px;
+@media (min-width: 80rem) {
+  .guia-interior [role="tabpanel"]:not([hidden]):has(.guia-pasos) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
 }
 
-.guia-paso {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e-2);
+/* El dibujo: líneas de tinta sin ningún dato escrito; los cuatro globos son los de la lista (el mismo número, el mismo orden). */
+.plano-guia {
+  display: block;
+  width: 100%;
+  max-width: 17rem;
+  height: auto;
+  margin-inline: auto;
+  color: var(--c-tinta);
+  overflow: visible;
 }
-.guia-paso h3 {
-  font-size: var(--t-h3);
-  font-weight: 600;
+.plano-guia .gp-l {
+  fill: var(--c-hoja);
+  stroke: currentColor;
+  stroke-width: 1.3;
+}
+.plano-guia .gp-barra {
+  fill: currentColor;
+  opacity: 0.3;
+}
+.plano-guia .gp-banda {
+  fill: var(--c-papel-2);
+}
+.plano-guia .gp-agujero {
+  fill: var(--c-papel);
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.plano-guia .gp-flecha {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+}
+.plano-guia .gp-caja {
+  fill: var(--c-hoja);
+  stroke-width: 2;
+}
+.plano-guia .gp-cierran {
+  fill: var(--c-papel-2);
+}
+.plano-guia .gp-falta,
+.plano-guia .gp-dup,
+.plano-guia .gp-rev {
+  fill-opacity: 1;
+}
+.plano-guia .gp-mal {
+  fill: var(--c-crit-relleno);
+}
+.plano-guia pattern path {
+  fill: none;
+  stroke: var(--c-tinta);
+  stroke-width: 1;
+}
+.plano-guia #gp-dup path {
+  stroke: var(--c-aten-relleno);
+}
+.plano-guia #gp-rev path {
+  stroke: var(--c-aten-relleno);
+  stroke-width: 1.5;
+}
+.plano-guia #gp-mal path {
+  stroke: color-mix(in srgb, var(--c-crit-relleno) 60%, black);
+  stroke-width: 2;
+}
+.plano-guia pattern rect {
+  fill: currentColor;
+}
+.plano-guia .gp-precinto {
+  fill: var(--c-tinta);
+  opacity: 0.55;
+}
+.plano-guia .gp-precinto-rojo {
+  fill: var(--c-crit-marca);
+  opacity: 1;
+}
+.plano-guia .gp-globo circle {
+  fill: var(--c-hoja);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.plano-guia .gp-globo text {
+  fill: currentColor;
+  font-family: var(--t-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* ---------- La lista de pasos ----------
+   Cuatro pasos visibles a la vez, cada uno con su globo, su título, su texto y su enlace a la lámina. */
+.guia-pasos {
+  display: grid;
+  min-width: 0;
+  counter-reset: paso;
+}
+.guia-paso {
+  counter-increment: paso;
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: var(--e-4) 0 var(--e-4) 2.75rem;
+  border-top: 1px solid var(--c-filete);
+  scroll-margin-top: calc(var(--alto-barra) + var(--e-4));
+}
+.guia-paso:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.guia-paso::before {
+  content: counter(paso);
+  content: counter(paso) / "";
+  position: absolute;
+  top: var(--e-4);
+  left: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.875rem;
+  height: 1.875rem;
+  background: var(--c-hoja);
+  border: var(--b-fuerte) solid var(--c-tinta);
+  border-radius: var(--r-redondo);
+  font-family: var(--t-mono);
+  font-size: var(--t-chico);
+  font-weight: 700;
+  line-height: 1;
+}
+.guia-paso:first-child::before {
+  top: 0;
+}
+.guia-paso h2 {
+  font-size: 1rem;
+  font-weight: var(--t-peso-fuerte);
   line-height: 1.3;
 }
 .guia-paso p {
   max-width: 62ch;
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
-#guia-mostrar {
-  align-self: flex-start;
+/* El enlace a la lámina: 44 px de alto en el celular (36 desde 64 rem). */
+.guia-paso .boton-enlace {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--alto-control);
+  font-size: 0.875rem;
 }
 
-/* Preguntas frecuentes: un <details> por pregunta, separados por un divisor. */
+/* El atajo al lote conciliado: debajo de los pasos, separado con un filete de 1,5 px en tinta. */
+.guia-atajo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-4);
+  margin: var(--e-2) 0 0;
+  padding-top: var(--e-3);
+  border-top: var(--b-fuerte) solid var(--c-tinta);
+}
+.guia-atajo .boton-enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  font-size: 0.9375rem;
+}
+
+/* ---------- Preguntas frecuentes: detalles plegables ----------
+   Resumen de 36 px (44 por debajo de 64 rem) con flecha que gira 90° en 160 ms; el contenido, con filete izquierdo de 1 px (14.5.12). */
+.guia-preguntas {
+  display: grid;
+  max-width: 46rem;
+  min-width: 0;
+}
 .guia-preguntas details {
-  border-top: 1px solid var(--c-borde);
+  border-bottom: 1px solid var(--c-filete);
 }
 .guia-preguntas details:first-child {
-  border-top: 0;
+  border-top: 1px solid var(--c-filete);
 }
 .guia-preguntas summary {
   display: flex;
   align-items: center;
   gap: var(--e-2);
-  min-height: 2.75rem;
-  padding-block: var(--e-1);
+  min-height: var(--alto-control);
+  padding: var(--e-1) 0;
+  color: var(--c-tinta);
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
@@ -282,171 +306,57 @@
 .guia-preguntas summary::-webkit-details-marker {
   display: none;
 }
+.guia-preguntas summary .icono-chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--c-pleno-texto);
+  transition: transform var(--m-medio) var(--m-curva);
+}
 .guia-preguntas details[open] > summary .icono-chevron {
   transform: rotate(90deg);
-}
-.guia-preguntas details > p {
-  padding: 0 0 var(--e-3) calc(1rem + var(--e-2));
-  font-size: var(--t-chico);
-  color: var(--c-texto-2);
 }
 @media (hover: hover) {
   .guia-preguntas summary:hover {
     text-decoration: underline;
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
 }
-
-/* Pie: Anterior y Siguiente. En la pestaña Preguntas no se muestra. */
-.guia-pie {
-  flex: none;
-  justify-content: space-between;
-  gap: var(--e-3);
-  padding: var(--e-2) var(--e-4);
+.guia-preguntas summary:focus-visible {
+  outline-offset: -3px;
 }
-.guia:has(#guia-tab-preguntas[aria-selected="true"]) .guia-pie {
-  display: none;
+.guia-preguntas details > p {
+  max-width: 62ch;
+  margin: 0 0 var(--e-3) 0.5rem;
+  padding-left: var(--e-4);
+  border-left: 1px solid var(--c-filete-medio);
+  color: var(--c-tinta-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
-
-/* Controles propios de la guía: minimizar apunta abajo (la hoja baja a la barra); en la barra, restaurar apunta arriba. */
-.guia-minimizar .icono {
-  transform: rotate(90deg);
-}
-/* Anterior y Siguiente de la barra: solo se ven en modo barra. */
-.guia-barra-nav {
-  display: none;
-}
-.guia-barra-nav .icono-izq {
-  transform: rotate(180deg);
+.guia-preguntas details > p .boton-enlace {
+  font-size: inherit;
 }
 
-/* ---------- Modo "hoja" (< 1100 px, modal): desde abajo, ancho completo ---------- */
-.guia[data-modo="hoja"] {
-  position: fixed;
-  inset: auto 0 0 0;
-  max-height: 75dvh;
-  border-width: 1px 0 0;
-  border-radius: var(--r-4) var(--r-4) 0 0;
-  box-shadow: var(--s-flotante);
-  padding-bottom: env(safe-area-inset-bottom);
-  overflow: hidden;
-}
-.guia[data-modo="hoja"] .ventana-barra {
-  border-radius: calc(var(--r-4) - 1px) calc(var(--r-4) - 1px) 0 0;
-}
-.guia[data-modo="hoja"] .guia-pie {
-  border-radius: 0;
-}
-
-/* ---------- Modo "barra" (< 1100 px, minimizada, no modal): solo la barra de título, fija abajo ---------- */
-.guia[data-modo="barra"] {
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 40;
-  border-width: 1px 0 0;
-  border-radius: 0;
-  box-shadow: var(--s-flotante);
-  padding-bottom: env(safe-area-inset-bottom);
-  background: var(--c-ventana-barra);
-}
-.guia[data-modo="barra"] .guia-pestanas,
-.guia[data-modo="barra"] .guia-interior,
-.guia[data-modo="barra"] .guia-pie {
-  display: none;
-}
-.guia[data-modo="barra"] .ventana-barra {
-  flex-wrap: nowrap;
-  border-bottom: 0;
-  border-radius: 0;
-  padding-block: 0;
-}
-.guia[data-modo="barra"] .guia-barra-nav {
-  display: grid;
-}
-/* En la barra el título cede su lugar al paso ("Paso 2 de 4 · título"): el h2 sigue ahí para el nombre accesible. */
-.guia[data-modo="barra"] .ventana-barra h2 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.guia[data-modo="barra"] .ventana-meta {
-  flex: 1 1 0;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border-left: 0;
-  color: var(--c-texto);
-  font-weight: 600;
-}
-.guia[data-modo="barra"] .guia-minimizar .icono {
-  transform: rotate(-90deg);
-}
-html:has(.guia[data-modo="barra"][open]) {
-  scroll-padding-bottom: 5rem;
-}
-/* La barra fija de abajo no tapa el pie de la página. */
-body:has(.guia[data-modo="barra"][open]) {
-  padding-bottom: 3.5rem;
-}
-
-/* ---------- Modo "acoplado" (≥ 1100 px, no modal): una ventana más del escritorio, fija a la derecha ----------
-   Es `fixed` y no `sticky`/grilla: abrirla nunca desplaza la página, y su título y "Cerrar" quedan siempre a la vista.
-   El body le deja el lugar a su derecha para que no tape la página. */
-body.guia-acoplada {
-  padding-right: calc(22.5rem + 2 * var(--e-4));
-}
-.guia[data-modo="acoplado"] {
-  position: fixed;
-  inset: var(--e-4) var(--e-4) var(--e-4) auto;
-  z-index: 40;
-  width: 22.5rem;
-  height: auto;
-  max-height: none;
-  border-radius: var(--r-3);
-  box-shadow: var(--s-ventana);
-  overflow: hidden;
-}
-.guia[data-modo="acoplado"] .ventana-barra {
-  border-radius: calc(var(--r-3) - 1px) calc(var(--r-3) - 1px) 0 0;
-}
-.guia[data-modo="acoplado"] .guia-pie {
-  border-radius: 0 0 calc(var(--r-3) - 1px) calc(var(--r-3) - 1px);
-}
-/* En escritorio no hay "minimizar": la guía acoplada no tapa nada. */
-.guia[data-modo="acoplado"] .guia-minimizar {
-  display: none;
-}
-
-/* ---------- Aparición (solo con movimiento permitido) ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  .guia[data-modo="acoplado"][open] {
-    animation: guia-entra-lado var(--m-medio) var(--m-curva);
+/* ---------- Colores forzados: los globos y las pestañas conservan su borde; la pestaña elegida usa el color de selección del sistema ---------- */
+@media (forced-colors: active) {
+  .guia-pestanas [role="tab"][aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: ButtonText;
+    color: HighlightText;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
   }
-  .guia[data-modo="hoja"][open] {
-    animation: guia-entra-abajo var(--m-lento) var(--m-curva);
-  }
-  .guia-globo:not([hidden]) {
-    animation: guia-entra-arriba var(--m-medio) var(--m-curva);
+  .plano-guia pattern path {
+    stroke: CanvasText;
   }
 }
-@keyframes guia-entra-lado {
-  from {
-    opacity: 0;
-    transform: translateX(8px);
-  }
-}
-@keyframes guia-entra-abajo {
-  from {
-    transform: translateY(100%);
-  }
-}
-@keyframes guia-entra-arriba {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+
+/* ---------- Impresión: sin el plano ---------- */
+@media print {
+  .guia-plano {
+    display: none;
   }
 }

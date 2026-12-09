@@ -113,25 +113,39 @@ export function duplicadas(filas: readonly Fila[]): Map<number, number> {
 }
 
 /** Interpreta lo que el usuario escribió en una celda. `Error` si no es válido (la celda debe volver al valor anterior). */
+/** Cuántos dígitos caben en cada campo numérico al editar (los que fija ARCA para el QR); más largo desarmaría la planilla. */
+export const MAXIMO_DE_DIGITOS: Readonly<Record<"cuit" | "codAut" | "tipoCmp" | "ptoVta" | "nroCmp", number>> = { cuit: 11, codAut: 14, tipoCmp: 3, ptoVta: 5, nroCmp: 8 };
+
+/** Cantidad de dígitos que cuentan: sin ceros a la izquierda (`0002` y `2` son lo mismo). */
+function digitosSignificativos(texto: string): number {
+  return texto.replace(/^0+(?=\d)/, "").length;
+}
+
+const NOMBRE_DEL_CAMPO_NUMERICO = { tipoCmp: "El tipo", ptoVta: "El punto de venta", nroCmp: "El número" } as const;
+
 export function interpretarCampo(campo: Campo, texto: string): { valor: Comprobante[Campo] } | Error {
   const t = texto.trim();
   switch (campo) {
     case "cuit": {
       if (t === "") return { valor: "" };
       const d = aDigitos(t);
-      return d === null ? new Error("El CUIT solo puede tener dígitos y guiones.") : { valor: d };
+      if (d === null) return new Error("El CUIT solo puede tener dígitos y guiones.");
+      return d.length > MAXIMO_DE_DIGITOS.cuit ? new Error("El CUIT tiene 11 dígitos.") : { valor: d };
     }
     case "codAut": {
       if (t === "") return { valor: "" };
       const d = aDigitos(t);
-      return d === null ? new Error("El CAE solo puede tener dígitos.") : { valor: d };
+      if (d === null) return new Error("El CAE solo puede tener dígitos.");
+      return d.length > MAXIMO_DE_DIGITOS.codAut ? new Error("El CAE tiene 14 dígitos.") : { valor: d };
     }
     case "tipoCmp":
     case "ptoVta":
     case "nroCmp": {
       if (t === "") return { valor: null };
       const n = aEnteroNoNegativo(t);
-      return n === null ? new Error("Debe ser un número entero, sin signo.") : { valor: n };
+      if (n === null) return new Error("Debe ser un número entero, sin signo.");
+      if (digitosSignificativos(t) > MAXIMO_DE_DIGITOS[campo]) return new Error(`${NOMBRE_DEL_CAMPO_NUMERICO[campo]} tiene hasta ${MAXIMO_DE_DIGITOS[campo]} dígitos.`);
+      return { valor: n };
     }
     case "fecha": {
       if (t === "") return { valor: "" };

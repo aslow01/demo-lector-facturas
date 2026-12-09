@@ -139,16 +139,22 @@ export function textoResumenControl(r: ResumenControl): string {
   return `Ningún comprobante con observaciones entre los ${r.controladas} controlados`;
 }
 
-/** La segunda línea del resumen: cuántos tienen errores y cuántos solo avisos, y lo que quedó sin controlar o marcado aparte. */
+/**
+ * La segunda línea del resumen, en hasta tres bloques separados por «·» (cinco datos seguidos no se leían): 1) cuántos tienen errores y cuántos solo avisos; 2) cuántos llevan desglose
+ * informado; 3) «Aparte»: lo que quedó sin controlar (sin QR) o marcado como duplicado.
+ */
 export function textoDetalleResumenControl(r: ResumenControl): string {
-  const partes = [
+  const unir = (partes: string[]): string => partes.join(" y ");
+  const gravedad = unir([
     r.conErrores > 0 ? plural(r.conErrores, "con error", "con errores") : "",
     r.soloAvisos > 0 ? plural(r.soloAvisos, "con aviso", "con avisos") : "",
-    r.conDesglose > 0 ? `${r.conDesglose} con desglose informado` : "",
-    r.sinControlar > 0 ? `${r.sinControlar} sin QR, sin controlar` : "",
-    r.duplicadas > 0 ? `${plural(r.duplicadas, "duplicada", "duplicadas")}, ${r.duplicadas === 1 ? "marcada" : "marcadas"} aparte` : "",
-  ].filter((p) => p !== "");
-  return partes.join(" · ");
+  ].filter((p) => p !== ""));
+  const desglose = r.conDesglose > 0 ? `${r.conDesglose} con desglose informado` : "";
+  const aparte = unir([
+    r.sinControlar > 0 ? `${r.sinControlar} sin QR (sin controlar)` : "",
+    r.duplicadas > 0 ? `${plural(r.duplicadas, "duplicada", "duplicadas")} (${r.duplicadas === 1 ? "marcada" : "marcadas"} aparte)` : "",
+  ].filter((p) => p !== ""));
+  return [gravedad, desglose, aparte === "" ? "" : `Aparte: ${aparte}`].filter((b) => b !== "").join(" · ");
 }
 
 /** Tono e ícono del resumen. El tilde verde solo si no hay observaciones y tampoco queda nada sin controlar ni duplicado. */

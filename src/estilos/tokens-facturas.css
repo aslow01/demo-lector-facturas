@@ -1,0 +1,82 @@
+/* Tokens propios de la Demo 1 (la especificación de la interfaz, sección 14.3.2 y 14.3.3). Se carga DESPUÉS del sistema compartido (`sistema/tokens.css`, copia idéntica de la flota: no se
+   edita). Acá va solo lo que el sistema no trae: las tramas por material, las medidas de la regla y el talón, y el canto de la mordaza.
+   Los pares de contraste de estos tokens están en `scripts/contraste.mjs` (`PARES_FACTURAS`): si se cambia un color, se vuelve a correr `npm run contraste`.
+
+   Dos reglas del sistema que acá también valen:
+   - Un token que lleva `var()` adentro queda resuelto donde se declara. Por eso las tramas se vuelven a declarar en `.objeto` (más abajo): dentro de un objeto
+     `--c-tinta`, `--c-aten-relleno` y `--c-crit-relleno` valen los `--obj-*` (papel claro de día y de noche) y la trama tiene que seguirlos.
+   - Lo que no es un color (una pila de fondos) no admite `light-dark()`: las tramas se escriben con los colores del sistema, que ya cambian con el modo. */
+
+:root {
+  /* ---------- Tramas por material (14.3.2). Se distinguen por el dibujo y por la palabra, no por el color ---------- */
+  /* «Falta cargar»: rayado fino en tinta sobre `--c-hoja`. Trabajo pendiente, no error. En Pagos, «impaga». */
+  --trama-falta: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--c-tinta) 58%, transparent) 0 1px, transparent 1px 8px);
+  /* «Duplicada»: cuadriculado ámbar sobre `--c-hoja`. */
+  --trama-dup: repeating-linear-gradient(45deg, var(--c-aten-relleno) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(-45deg, var(--c-aten-relleno) 0 1px, transparent 1px 8px);
+  /* «Mal cargada» (otro importe, otro emisor): rayado oscuro que va SOBRE `background-color: var(--c-crit-relleno)`. Es la zona roja del instrumento. */
+  --trama-mal: repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.24) 0 2px, transparent 2px 8px);
+  /* «Revisar»: rayado ámbar simple sobre `--c-hoja`. En Pagos, «pago parcial». */
+  --trama-rev: repeating-linear-gradient(-45deg, var(--c-aten-relleno) 0 1.5px, transparent 1.5px 7px);
+  /* «Sin QR»: puntos rojos sobre `--c-hoja`, en mosaico de 8 px (`background-size: var(--trama-sinqr-tam)`). */
+  --trama-sinqr: radial-gradient(circle, var(--c-crit-marca) 1.15px, transparent 1.6px);
+  --trama-sinqr-tam: 8px 8px;
+  /* Pagos: impaga o parcial con antigüedad igual o mayor que el umbral. Ya NO es la zona roja (T17: el rojo decía «mal cargada» en Cruce y «30 días o más» en Pagos): el rojo queda para lo que
+     está mal, y lo que se venció es tinta llena con rayado claro (el color del papel sobre la tinta, que invierte solo con el modo). */
+  --c-antigua-fondo: var(--c-tinta);
+  --trama-antigua: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--c-papel) 34%, transparent) 0 2px, transparent 2px 8px);
+
+  /* Texto chico sobre el grano del papel (WCAG 1.4.3, T15 y T16 ronda 1). `npm run contraste` mide el token sobre papel liso y no ve el grano de la página, que de día oscurece hasta el 1 % de los píxeles
+     (luminancia relativa 0,59 contra 0,80 de mediana). Con el muted del sistema (#675f50) el 10 % del fondo quedaba por debajo de 4,5:1 en la escala de la regla (12 px), los ejes de Pagos y los
+     encabezados de las tablas; con estos dos valores la mediana sube a 5,9:1 y el 95 % de los píxeles pasa de 4,7:1. De noche el grano es casi liso y los valores del sistema ya pasan: se repiten tal cual.
+     Pisan al sistema compartido solo en el modo claro, y como son tokens del mismo `:root` también corrigen sus alias (`--c-texto-3`, `--c-neutro-t`, `--c-diferencia-t`…). */
+  --c-tinta-3: light-dark(#5b5447, #9ab5d3);
+  --c-crit: light-dark(#a42916, #ff9e85);
+
+  /* Lectura chica sobre una casilla cobalto del comprobante (par 36). Dentro de `.objeto`, `--c-sobre-pleno-2` vale este token. */
+  --obj-sobre-franja-2: #e4e9fc;
+  /* Banda alterna del papel continuo (objeto). */
+  --c-banda: color-mix(in srgb, var(--obj-papel-2) 80%, var(--obj-hoja));
+
+  /* Canto de 2 px de la mordaza contra la zona roja. De día, cobalto contra rojo da 1,36: lleva un canto claro (par 13). De noche, crema contra rojo ya da 3,96 y un canto
+     cobalto daría 1,67: no hay canto (`transparent`). Sin `prefers-color-scheme`: lo resuelve `light-dark()`. */
+  --fa-canto-pleno: light-dark(#ffffff, transparent);
+
+  /* ---------- Medidas de la regla de conciliación y el talón (14.3.2, 14.6.3, 14.6.4) ---------- */
+  --fa-regla-alto: clamp(9rem, 22cqi, 10.875rem); /* alto de la caja de la regla: 174 px a lo sumo. `cqi` es del contenedor donde se usa */
+  /* Talones con la regla de 45 rem o más. Con la regla más angosta valen 3.5rem / 5.125rem / 3.875rem: el ancho de la regla (no el de la ventana) decide, así que lo
+     cambia el componente dentro de su consulta de contenedor (T11). */
+  --fa-talon-ancho: 4.75rem;
+  --fa-talon-alto: 5.5rem;
+  --fa-talon-paso: 5.5rem;
+  --fa-tramo-min: 0.375rem; /* ancho mínimo dibujado de un tramo con al menos una factura (6 px) */
+  --fa-mesa-cols: minmax(0, 1fr) minmax(9rem, 11rem) minmax(7.5rem, 13rem) minmax(0, 1fr); /* columnas de la mesa de cruce en escritorio */
+
+  /* Alto de la cabeza fija de la Planilla (barra de título 44 px + barra de herramientas 56 px), para `scroll-margin-top`. Queda con el valor de hoy hasta que T13 la vista. */
+  --alto-cabeza-planilla: 6.75rem;
+}
+
+/* Dentro de un objeto las tramas vuelven a resolverse con los tokens locales (la misma fórmula de arriba) y la lectura chica sobre la franja usa su token propio. */
+.objeto {
+  --c-sobre-pleno-2: var(--obj-sobre-franja-2);
+  --trama-falta: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--c-tinta) 58%, transparent) 0 1px, transparent 1px 8px);
+  --trama-dup: repeating-linear-gradient(45deg, var(--c-aten-relleno) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(-45deg, var(--c-aten-relleno) 0 1px, transparent 1px 8px);
+  --trama-rev: repeating-linear-gradient(-45deg, var(--c-aten-relleno) 0 1.5px, transparent 1.5px 7px);
+  --trama-sinqr: radial-gradient(circle, var(--c-crit-marca) 1.15px, transparent 1.6px);
+}
+
+/* Colores forzados (contraste alto de Windows): cada material conserva su trama, pero dibujada solo en `CanvasText` y con un dibujo propio (rayas finas, rejilla, rayas gruesas, horizontales, puntos),
+   así los tramos y las muestras de la leyenda se distinguen sin depender del color (1.4.1). Además de la palabra y el número, que ya van en cada pieza. */
+@media (forced-colors: active) {
+  :root,
+  .objeto {
+    --trama-falta: repeating-linear-gradient(-45deg, CanvasText 0 1px, transparent 1px 8px);
+    --trama-dup: repeating-linear-gradient(45deg, CanvasText 0 1px, transparent 1px 8px), repeating-linear-gradient(-45deg, CanvasText 0 1px, transparent 1px 8px);
+    --trama-mal: repeating-linear-gradient(-45deg, CanvasText 0 4px, transparent 4px 8px);
+    --trama-rev: repeating-linear-gradient(0deg, CanvasText 0 1.5px, transparent 1.5px 7px);
+    --trama-sinqr: radial-gradient(circle, CanvasText 1.15px, transparent 1.6px);
+    --trama-antigua: repeating-linear-gradient(0deg, CanvasText 0 4px, transparent 4px 8px);
+    --tx-roja: var(--trama-mal);
+  }
+}

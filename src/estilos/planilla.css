@@ -1,218 +1,191 @@
-/* Planilla: ventana con barra de herramientas (filtros y exportar), tabla en tres disposiciones, panel de edición,
-   detalles del registro y, en la barra de estado, totales y "Vaciar planilla".
-   El marco, la barra de título y la cabeza fija son de ventanas.css. Las disposiciones de la tabla dependen del ancho del
-   interior de la ventana (contenedor "interior"), no del de la pantalla: completa >= 66rem · compacta 40rem a 66rem · lista < 40rem.
-   La tabla nunca desplaza en horizontal. */
+/* Planilla (FA-03) en «Pie de rey» (la especificación de la interfaz, 14.10.4, 14.5.11 y 14.6.9; T13): la regla mini, la barra de herramientas (filtros, búsqueda, orden y «Exportar CSV»), el resumen del control,
+   la tabla densa en tres disposiciones, el panel de edición, los detalles del registro y los totales.
+   Las etiquetas de estado, los filtros, los campos, los botones y la ficha son de `componentes.css` y de `marco.css`: acá va el lugar de cada pieza y lo propio de la tabla.
+   Las disposiciones dependen del ancho del interior de la ficha (contenedor «interior»), no del de la pantalla: completa desde 66 rem · compacta de 40 a 66 rem · tarjetas por debajo de 40 rem.
+   Cada fila lleva un precinto de 6 px a la izquierda con la trama de su material (la trama dice el material; la palabra va en la etiqueta). Las que cierran no llevan nada.
+   Sin campo pleno grande: el único pleno de la lámina son el filtro elegido, la fila en edición y los anillos de foco (14.2, regla 1). Ninguna cifra de datos escrita a mano. */
 
-/* El interior de la planilla no tiene relleno lateral: la tabla toca los bordes y la franja de cada fila queda pegada al marco. */
+/* ---------- La ficha ----------
+   La tabla toca los bordes de la ficha. La cabeza (regla mini y herramientas) se desplaza con la página: lo que queda fijo arriba es el encabezado de la tabla. */
+.ventana-planilla {
+  /* Debajo de la barra superior del celular o de la barra de lámina del escritorio. */
+  --sticky-planilla: calc(var(--alto-barra) + env(safe-area-inset-top, 0px));
+  --margen-cabeza: calc(var(--sticky-planilla) + 2.75rem);
+}
+@media (min-width: 64rem) {
+  .ventana-planilla {
+    --sticky-planilla: var(--alto-lamina);
+  }
+}
+.ventana-planilla .ventana-cabeza {
+  position: static;
+}
 .ventana-planilla .ventana-interior {
   gap: 0;
   padding: 0;
 }
-
-/* Destinos de desplazamiento y foco: que la cabeza fija (cuando la hay) no los tape (A6, WCAG 2.4.11). */
+/* Destinos de desplazamiento y foco: que el encabezado fijo no los tape (A6, WCAG 2.4.11). */
 #titulo-planilla,
 .tabla-envoltorio,
 #tabla tbody tr,
 .detalle-bloque h3 {
-  scroll-margin-top: calc(var(--margen-cabeza, 0rem) + 0.5rem);
+  scroll-margin-top: var(--margen-cabeza);
 }
 
-/* ---------- Barra de herramientas ---------- */
-.barra-planilla,
-.barra-pagos {
+/* ---------- Regla mini (14.6.9): la misma escala y los mismos tramos, sin mordaza plena, sin cifra y sin talones ----------
+   Cada tramo (menos el de lo que cierra) es un enlace a Cruce con su filtro. «Cierran» va en papel con filete: el único pleno de la lámina no es éste. */
+.regla-mini {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  border-bottom: 1px solid var(--c-filete);
+}
+.regla-mini-caja {
+  display: flex;
+  flex: 1 1 18rem;
+  min-width: 0;
+  height: 3.5rem;
+  background: var(--c-hoja);
+  border: var(--b-caja) solid var(--c-tinta);
+}
+.regla-mini-caja .tramo {
+  position: relative;
+  display: block;
+  flex: calc(var(--medida, 0) * 1000) 1 0;
+  min-width: min(1.5rem, 24px); /* es un enlace: 24 px como piso (WCAG 2.5.8); en px porque lo que fija la norma son px CSS, y con el texto al 200 % cinco tramos de 48 px no entraban en la caja */
+  border-left: var(--b-fuerte) solid var(--c-tinta);
+  color: inherit;
+}
+.regla-mini-caja .tramo:first-child {
+  border-left: 0;
+}
+.regla-mini-caja .tramo[data-material="cierran"] {
+  background: var(--c-papel-2);
+}
+.regla-mini-caja .tramo[data-material="falta"] {
+  background-image: var(--trama-falta);
+}
+.regla-mini-caja .tramo[data-material="duplicada"] {
+  background-image: var(--trama-dup);
+}
+.regla-mini-caja .tramo[data-material="mal"] {
+  background-color: var(--c-crit-relleno);
+  background-image: var(--trama-mal);
+}
+.regla-mini-caja .tramo[data-material="revisar"] {
+  background-image: var(--trama-rev);
+}
+.regla-mini-caja .tramo[data-material="sinqr"] {
+  background-image: var(--trama-sinqr);
+  background-size: var(--trama-sinqr-tam);
+}
+@media (hover: hover) {
+  .regla-mini-caja a.tramo:hover {
+    box-shadow: inset 0 0 0 3px var(--c-tinta);
+  }
+}
+/* Foco por dentro (el anillo de afuera se cortaría contra la caja); en el tramo rojo, el claro. */
+.regla-mini-caja a.tramo:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--c-foco);
+  outline-offset: -3px;
+}
+.regla-mini-caja a.tramo[data-material="mal"]:focus-visible {
+  outline-color: var(--c-foco-oscuro);
+}
+.regla-mini-texto {
+  /* Puede achicarse y partirse: con el texto al 200 % («21 de 21 cierran · Ver el cruce» en técnica de 24 px) medía 526 px y ensanchaba la página (1.4.4). */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--c-tinta-2);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+.regla-mini-texto a {
+  font-weight: 600;
+}
+
+/* ---------- Barra de herramientas ----------
+   Filtros con conteo, búsqueda, orden y «Exportar CSV». Los campos llevan el rótulo arriba. Sin datos no hay barra. */
+.barra-planilla {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: var(--e-3) var(--e-4);
+  padding: var(--e-3) var(--e-4);
 }
 body:not([data-hay-datos]) .barra-planilla {
   display: none;
 }
-
-.filtros {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.filtros legend {
-  /* flotado: deja de ser la leyenda "dibujada sobre el borde" y se alinea como un elemento más. */
-  float: left;
-  margin-right: var(--e-3);
-  padding: 0;
-  font-size: var(--t-chico);
-  font-weight: 600;
-  white-space: nowrap;
-}
-/* Sin registro no hay nada que filtrar. */
-body:not([data-conciliado]) #filtros {
-  display: none;
-}
-
-.filtro-opcion {
-  position: relative;
-  flex: none;
-}
-.filtro-opcion + .filtro-opcion {
-  margin-left: -1px;
-}
-.filtro-opcion input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.filtro-opcion label {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 2.75rem;
-  padding: 0 var(--e-3);
-  border: 1px solid var(--c-borde-fuerte);
-  background: var(--c-superficie);
-  color: var(--c-texto);
-  font-size: var(--t-tabla);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.filtro-opcion:first-of-type label {
-  border-radius: var(--r-2) 0 0 var(--r-2);
-}
-.filtro-opcion:last-of-type label {
-  border-radius: 0 var(--r-2) var(--r-2) 0;
-}
-@media (hover: hover) {
-  .filtro-opcion input:not(:checked):hover + label {
-    background: var(--c-superficie-2);
-  }
-}
-.filtro-opcion input:checked + label {
-  background: var(--c-texto);
-  border-color: var(--c-texto);
-  color: var(--c-invertido-texto);
-}
-.filtro-opcion input:focus-visible + label {
-  position: relative;
-  z-index: 1;
-  outline: 2px solid var(--c-foco);
-  outline-offset: 2px;
-}
-.conteo {
-  font-family: var(--t-mono);
-  font-size: var(--t-chico);
-  font-variant-numeric: tabular-nums;
-  color: var(--c-texto-2);
-}
-.filtro-opcion input:checked + label .conteo {
-  color: inherit;
-}
-/* Conteo en cero: sigue elegible, pero se apaga. */
-.filtro-opcion:has(.conteo[data-cero]) label,
-.filtro-opcion input:not(:checked) + label:has(.conteo[data-cero]) {
-  color: var(--c-texto-3);
-}
-
-.boton-exportar {
-  flex: none;
-}
-
-/* ---------- Antigüedad de lo que falta cargar: orden, fecha de referencia y umbral (solo con registro) ---------- */
-.antiguedad {
-  border-bottom: 1px solid var(--c-borde);
-}
-body:not([data-conciliado]) .antiguedad {
-  display: none;
-}
-/* El bloque es un <details>: abierto en pantallas anchas, plegado en celular (main.ts fija el estado inicial). */
-.antiguedad-resumen {
-  display: flex;
-  align-items: center;
-  gap: var(--e-2);
-  min-height: 2.75rem;
-  padding: 0 var(--e-4);
-  color: var(--c-texto-2);
-  cursor: pointer;
-  list-style: none;
-}
-.antiguedad-resumen::-webkit-details-marker {
-  display: none;
-}
-.antiguedad-resumen .icono {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  transition: transform var(--m-rapido) var(--m-curva);
-}
-.antiguedad[open] > .antiguedad-resumen .icono {
-  transform: rotate(90deg);
-}
-/* Lo activo ("· desde 30 días"): va dentro del mismo texto del rótulo (si no entra, pasa al renglón siguiente alineado con él) y solo
-   se muestra con el bloque plegado: abierto, los controles ya lo dicen. */
-.antiguedad-resumen {
-  padding-block: 0.375rem;
-}
-.antiguedad-activo {
-  font-weight: 400;
-}
-.antiguedad-activo:not(:empty)::before {
-  content: " \00b7  ";
-  white-space: pre;
-}
-.antiguedad[open] .antiguedad-activo {
-  display: none;
-}
-/* El rótulo puede romper una palabra antes de ensanchar la página. Con el texto al 200 % ("ANTIGÜEDAD" en mayúsculas y con
-   tracking mide más que el renglón) se escribe en minúsculas y sin separación entre letras. */
-.antiguedad-resumen > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-@container ventana (max-width: 14rem) {
-  .antiguedad-resumen {
-    text-transform: none;
-    letter-spacing: 0;
-  }
-}
-.antiguedad-resumen:focus-visible {
-  outline: 2px solid var(--c-foco);
-  outline-offset: -2px;
-}
-@media (hover: hover) {
-  .antiguedad-resumen:hover {
-    color: var(--c-texto);
-  }
-}
-.antiguedad-cuerpo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e-2);
-  padding: 0 var(--e-4) var(--e-3);
-}
-.antiguedad-campos {
-  display: flex;
-  flex-wrap: wrap;
-  /* Arriba y no abajo: un campo inválido suma su mensaje debajo y no debe empujar a los demás. */
-  align-items: flex-start;
-  gap: var(--e-2) var(--e-4);
-}
-.campo-barra {
-  display: flex;
-  flex-direction: column;
+.barra-planilla .campo-barra {
+  display: grid;
   gap: 0.25rem;
   min-width: 0;
 }
-.campo-barra label {
-  color: var(--c-texto-2);
+.barra-planilla .campo-barra label {
+  color: var(--c-tinta-2);
   font-size: var(--t-chico);
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.3;
 }
-/* Mensaje de un valor inválido (lo crea main.ts justo después del campo). No ensancha el campo: ocupa su ancho y, cuando hay
-   error, el campo pasa a medir al menos 16 rem (o el renglón entero) para que el texto no quede en una columna angosta. */
+.campo-busqueda {
+  position: relative;
+  flex: 1 1 11rem;
+  max-width: 16rem;
+}
+.barra-planilla .campo-barra:has(select) {
+  flex: 0 1 14rem;
+}
+.barra-planilla .campo-barra select {
+  width: 100%;
+}
+/* La lupa va dentro del campo, a la izquierda (decorativa). El `input` de búsqueda toma la misma piel que los demás campos. */
+.campo-lupa {
+  position: absolute;
+  bottom: calc(var(--alto-control) / 2 - 0.5rem);
+  left: 0.625rem;
+  width: 1rem;
+  height: 1rem;
+  color: var(--c-tinta-3);
+  pointer-events: none;
+}
+.campo-busqueda input[type="search"] {
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: 0.375rem 0.625rem 0.375rem 2rem;
+  border: var(--b-control) solid var(--c-control);
+  border-radius: var(--r-1);
+  background: var(--c-hoja);
+  color: var(--c-tinta);
+  font-size: 1rem;
+  line-height: 1.3;
+  appearance: none;
+}
+@media (min-width: 64rem) {
+  .campo-busqueda input[type="search"] {
+    font-size: 0.875rem;
+  }
+}
+@media (hover: hover) {
+  .campo-busqueda input[type="search"]:hover {
+    border-color: var(--c-tinta-2);
+  }
+}
+.campo-busqueda input[type="search"]:focus-visible {
+  border-color: var(--c-tinta);
+}
+.boton-exportar {
+  flex: none;
+  margin-left: auto;
+}
+
+/* Compartido con Cruce (la antigüedad plegada usa estos campos): el mensaje de un valor inválido no ensancha el campo, y con error el campo mide al menos 16 rem o el renglón entero. */
 .campo-barra > .error-campo {
   width: 0;
   min-width: 100%;
@@ -220,148 +193,21 @@ body:not([data-conciliado]) .antiguedad {
 .campo-barra:has(> .error-campo:not([hidden])) {
   min-width: min(16rem, 100%);
 }
-.campo-barra select {
-  width: auto;
-  max-width: 100%;
-}
 .campo-barra input[type="date"] {
   width: 10.5rem;
 }
 .campo-barra-dias input {
   width: 7rem;
 }
-.antiguedad .nota {
-  max-width: 62ch;
-}
-/* Angosto: el orden ocupa su renglón; la fecha y los días comparten el siguiente. */
-@media (max-width: 39.99rem) {
-  .campo-barra select {
-    width: 100%;
-  }
-  .campo-barra:has(select) {
-    flex: 1 1 100%;
-  }
-  .campo-barra:has(input[type="date"]) {
-    flex: 1 1 9rem;
-  }
-  .campo-barra-dias {
-    flex: 0 1 7rem;
-  }
-  .campo-barra input[type="date"],
-  .campo-barra-dias input {
-    width: 100%;
-  }
+.antiguedad-activo:not(:empty)::before {
+  content: "\00b7  ";
+  white-space: pre;
 }
 
-/* ---------- Control del comprobante: resumen sobre la tabla ----------
-   Una línea, sin fondo de color: solo el ícono lleva el tono (verde sin observaciones, ámbar solo avisos, rojo con errores).
-   El botón de la derecha deja ver solo los comprobantes con observaciones. */
-.control-resumen {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--e-2) var(--e-4);
-  padding: var(--e-2) var(--e-4);
-  border-bottom: 1px solid var(--c-borde);
-}
-.control-texto {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--e-2);
-  min-width: 0;
-  color: var(--c-texto-2);
-  font-size: var(--t-tabla);
-  line-height: 1.4;
-}
-.control-texto strong {
-  color: var(--c-texto);
-  font-weight: 600;
-}
-.control-resumen[data-tono="ok"] .control-texto strong {
-  color: var(--c-texto-2);
-  font-weight: 400;
-}
-.control-icono {
-  display: inline-flex;
-  flex: none;
-  margin-top: 0.1875rem;
-  color: var(--tono-t);
-}
-.control-icono .icono {
-  width: 1rem;
-  height: 1rem;
-}
-.control-detalle:not(:empty)::before {
-  content: "· ";
-}
-.control-resumen .boton[aria-pressed="true"] {
-  background: var(--c-acento-suave);
-  border-color: var(--c-acento);
-  color: var(--c-acento);
-  box-shadow: inset 0 0 0 1px var(--c-acento);
-}
-@media (max-width: 39.99rem) {
-  .control-resumen .boton {
-    flex: 1 1 100%;
-  }
-}
-
-/* ---------- Control del comprobante: detalle al abrir la fila (antes de los campos) ---------- */
-.edicion-control {
-  margin-bottom: var(--e-4);
-  padding: var(--e-3) var(--e-4);
-  background: var(--c-superficie);
-  border: 1px solid var(--c-borde);
-  border-radius: var(--r-2);
-}
-.edicion-control-titulo {
-  margin: 0 0 var(--e-2);
-  font-size: var(--t-tabla);
-  font-weight: 600;
-  line-height: 1.3;
-}
-.control-lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e-2);
-  font-size: var(--t-tabla);
-  line-height: 1.4;
-}
-.control-lista li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--e-2);
-}
-.control-tipo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--c-diferencia-t);
-  font-size: var(--t-chico);
-  font-weight: 600;
-}
-.control-lista li[data-severidad="aviso"] .control-tipo {
-  color: var(--c-revisar-t);
-}
-.control-tipo .icono {
-  width: 0.875rem;
-  height: 0.875rem;
-  align-self: center;
-}
-.control-mensaje {
-  flex: 1 1 14rem;
-  min-width: 0;
-  color: var(--c-texto);
-}
-
-/* ---------- Tabla (disposición completa) ----------
-   La ventana ya es el marco: la tabla no lleva borde, radio ni sombra propios. */
+/* ---------- Tabla densa (disposición completa; 14.5.11) ---------- */
 .tabla-envoltorio {
-  overflow-x: auto; /* red de seguridad: no debería activarse a ningún ancho */
+  min-width: 0;
 }
-
 #tabla {
   width: 100%;
   border-collapse: separate;
@@ -369,15 +215,19 @@ body:not([data-conciliado]) .antiguedad {
   font-size: var(--t-tabla);
   line-height: 1.4;
 }
-
-#tabla th {
+/* Encabezado en técnica de 12 px, mayúsculas, con filete inferior de 1,5 px en tinta; queda fijo debajo de la barra de la lámina. */
+#tabla thead th {
+  position: sticky;
+  top: var(--sticky-planilla);
+  z-index: 2;
   height: 2.5rem;
   padding: var(--e-2) var(--e-3);
-  background: var(--c-superficie-2);
-  border-bottom: 1px solid var(--c-borde);
-  color: var(--c-texto-3);
+  background: var(--c-hoja);
+  border-bottom: var(--b-fuerte) solid var(--c-tinta);
+  color: var(--c-tinta-3);
+  font-family: var(--t-mono);
   font-size: var(--t-rotulo);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.3;
   letter-spacing: 0.06em;
   text-align: left;
@@ -385,8 +235,8 @@ body:not([data-conciliado]) .antiguedad {
   vertical-align: middle;
 }
 #tabla td {
-  padding: var(--e-3);
-  border-bottom: 1px solid var(--c-borde);
+  padding: 0.625rem var(--e-3);
+  border-bottom: 1px solid var(--c-filete);
   vertical-align: top;
 }
 #tabla tbody tr:last-child td {
@@ -395,7 +245,7 @@ body:not([data-conciliado]) .antiguedad {
 
 /* Anchos de columna */
 .c-num {
-  width: 2.5rem;
+  width: 3rem;
 }
 .c-concilia {
   width: 14rem;
@@ -420,9 +270,11 @@ body:not([data-conciliado]) .antiguedad {
   text-align: right;
 }
 
-/* Contenido de las celdas */
+/* Contenido de las celdas: cifras a la derecha en técnica; CUIT y número sin corte (C6). */
 .c-num {
-  color: var(--c-texto-3);
+  color: var(--c-tinta-3);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
   font-variant-numeric: tabular-nums;
 }
 .c-comprobante .linea-1 {
@@ -438,31 +290,31 @@ body:not([data-conciliado]) .antiguedad {
 }
 .c-comprobante .linea-2 {
   display: block;
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
 }
 .c-fecha {
+  font-family: var(--t-mono);
+  font-size: var(--t-chico);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .c-importe {
+  font-family: var(--t-mono);
   font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 .c-lectura {
-  color: var(--c-texto-3);
+  color: var(--c-tinta-3);
   font-size: var(--t-chico);
 }
-/* "Sin dato": un solo marcador en todas las celdas (el texto para lectores de pantalla va aparte). */
+/* «Sin dato»: un solo marcador en todas las celdas (el texto para lectores va aparte). */
 .sin-dato {
-  color: var(--c-texto-3);
+  color: var(--c-tinta-3);
 }
 .meta-compacta,
 .lectura-compacta {
   display: none;
-}
-.lectura-ok {
-  color: var(--c-texto-3);
 }
 .c-lectura .etiqueta-estado {
   display: flex;
@@ -474,22 +326,21 @@ body:not([data-conciliado]) .antiguedad {
 }
 .meta-compacta {
   margin-top: 0.125rem;
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
   font-size: var(--t-chico);
   font-variant-numeric: tabular-nums;
 }
 
-/* Una línea secundaria por fila. Ya no se recorta a dos renglones: el detalle termina con la acción ("Dé de baja la carga…") o lista
-   las copias del sistema, y un "…" taparía justo lo que la persona tiene que hacer. La fila crece lo que haga falta. */
+/* Una línea secundaria por fila, sin recortar: el detalle termina con la acción («Dé de baja la carga…») y un «…» taparía justo lo que hay que hacer. */
 .detalle {
   margin-top: 0.375rem;
   overflow-wrap: anywhere;
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
   font-size: var(--t-chico);
   line-height: 1.4;
 }
 .detalle .mas {
-  color: var(--c-texto-3);
+  color: var(--c-tinta-3);
 }
 /* Los códigos y los montos del detalle nunca se parten: el renglón corta entre palabras (E7). */
 .detalle .codigo,
@@ -508,93 +359,107 @@ body:not([data-conciliado]) .antiguedad {
 .detalle-bloque li .monto {
   font-weight: 600;
 }
-
-/* "30 días o más": segunda etiqueta junto a "Falta cargar". Lleva un filo del tono para distinguirla de la de estado. */
-.etiqueta-antigua {
-  box-shadow: inset 0 0 0 1px var(--tono-r);
-}
 .c-concilia .etiqueta-estado + .etiqueta-estado {
   margin: 0.25rem 0 0 0.25rem;
 }
-/* La línea de detalle de una fila antigua ("Emitida hace 45 días…") toma el tono de aviso: el color no va solo, la etiqueta lo dice. */
+/* La línea de detalle de una fila antigua («Emitida hace 45 días…») toma el tono de atención: el color no va solo, la etiqueta lo dice. */
 #tabla tr[data-antigua] .detalle {
   color: var(--c-revisar-t);
 }
-
 /* Sin registro no hay columna de conciliación. */
 #tabla.sin-conciliar .c-concilia {
   display: none;
 }
 
-/* ---------- Estado visual de la fila: una sola señal de color, la franja izquierda ---------- */
+/* ---------- Precinto de 6 px a la izquierda: la trama del material (14.3.2) ----------
+   Una sola señal por fila. Cada estado pone tres variables (color de fondo, trama y su tamaño) y `::before` de la primera celda las dibuja. Las que cierran no llevan nada. */
 #tabla tbody tr {
-  --franja: transparent;
+  --pre-fondo: transparent;
+  --pre-trama: none;
+  --pre-tam: auto;
 }
 #tabla tr[data-lectura="revisar"] {
-  --franja: var(--c-revisar-r);
+  --pre-trama: var(--trama-rev);
 }
 #tabla tr[data-lectura="sin-qr"] {
-  --franja: var(--c-diferencia-r);
+  --pre-fondo: var(--c-crit-marca);
+  --pre-trama: var(--trama-sinqr);
+  --pre-tam: var(--trama-sinqr-tam);
+}
+/* Ya cargada: nada, aunque el control del comprobante tenga observaciones (eso lo dice la columna «Lectura»). */
+#tabla tr[data-concilia="ya-cargada"] {
+  --pre-fondo: transparent;
+  --pre-trama: none;
+  --pre-tam: auto;
 }
 #tabla tr[data-concilia="falta"] {
-  --franja: var(--c-pendiente-r);
+  --pre-trama: var(--trama-falta);
 }
 #tabla tr[data-concilia="revisar"] {
-  --franja: var(--c-revisar-r);
-}
-#tabla tr[data-concilia="ya-cargada"] {
-  --franja: var(--c-ok-r);
+  --pre-trama: var(--trama-rev);
 }
 #tabla tr[data-concilia="otro-importe"],
 #tabla tr[data-concilia="otro-emisor"] {
-  --franja: var(--c-diferencia-r);
+  --pre-fondo: var(--c-crit-marca);
+  --pre-trama: var(--trama-mal);
 }
 #tabla tr[data-concilia="no-conciliable"] {
-  --franja: var(--c-neutro-r);
+  --pre-fondo: transparent;
+  --pre-trama: var(--trama-sinqr);
+  --pre-tam: var(--trama-sinqr-tam);
 }
-#tabla tr[data-duplicada] {
-  --franja: var(--c-neutro-r);
-}
-/* La factura duplicada es un estado propio de atención (C1): franja y sello en tono "revisar", no en neutro ni en verde.
-   Un comprobante "ya cargado" que el sistema trae dos veces (`data-dos-veces`) usa la misma franja. */
+/* Duplicada (la copia de más) y cargada dos veces en el sistema: el mismo cuadriculado ámbar. */
+#tabla tr[data-duplicada],
 #tabla tr[data-concilia="duplicada"],
 #tabla tr[data-dos-veces] {
-  --franja: var(--c-revisar-r);
+  --pre-fondo: transparent;
+  --pre-trama: var(--trama-dup);
+  --pre-tam: auto;
+}
+#tabla tbody tr > td:first-child {
+  position: relative;
+}
+#tabla tbody tr > td:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.375rem;
+  background-color: var(--pre-fondo);
+  background-image: var(--pre-trama);
+  background-size: var(--pre-tam);
+  pointer-events: none;
 }
 #tabla tr[data-duplicada] td {
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
 }
 #tabla tr[data-duplicada] .c-importe {
   text-decoration: line-through;
 }
 
-#tabla tbody tr > td:first-child {
-  box-shadow: inset 4px 0 0 var(--franja);
-}
-
 @media (hover: hover) {
   #tabla tbody tr:not(.fila-edicion):hover > td {
-    background: var(--c-superficie-2);
+    background: var(--c-papel-2);
   }
 }
 
-/* Fila en edición: franja gruesa y fondo propio, también en su panel. */
-#tabla tr.fila-editando {
-  --franja: var(--c-acento);
+/* Fila en edición: fondo suave y una barra de 4 px en el pleno que reemplaza al precinto; el panel de edición va debajo, en hoja con filete de 1,5 px en tinta a la izquierda. */
+#tabla tr.fila-editando > td {
+  background: var(--c-pleno-suave);
 }
-#tabla tr.fila-editando > td:first-child,
-#tabla tr.fila-edicion > td {
-  box-shadow: inset 6px 0 0 var(--c-acento);
+#tabla tr.fila-editando > td:first-child::before {
+  width: 0.25rem;
+  background-color: var(--c-pleno);
+  background-image: none;
 }
-#tabla tr.fila-editando > td,
 #tabla tr.fila-edicion > td {
-  background: var(--c-edicion);
+  background: var(--c-hoja);
+  border-left: var(--b-fuerte) solid var(--c-tinta);
 }
 
-/* Fila recién agregada: destello de fondo, una vez. */
+/* Fila recién agregada o actualizada: destello de `--c-pleno-suave` a transparente, una vez (sin destello con movimiento reducido: lo apaga el sistema). */
 @keyframes destello {
   from {
-    background-color: var(--c-acento-suave);
+    background-color: var(--c-pleno-suave);
   }
   to {
     background-color: transparent;
@@ -605,15 +470,16 @@ body:not([data-conciliado]) .antiguedad {
 }
 
 /* ---------- Panel de edición (debajo de la fila) ----------
-   El <td> contiene directamente: título oculto, .campos-edicion, .edicion-lectura y .edicion-acciones. */
+   El <td> contiene directamente: título oculto, `.campos-edicion`, `.edicion-lectura` y `.edicion-acciones`. La piel de cada campo es de `componentes.css`. */
 #tabla tr.fila-edicion > td {
-  padding: var(--e-5);
+  padding: var(--e-4) var(--e-5);
 }
 .campos-edicion {
   display: grid;
   gap: var(--e-3) var(--e-4);
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+/* La grilla de cada campo del panel de edición. */
 .campo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -623,56 +489,26 @@ body:not([data-conciliado]) .antiguedad {
 }
 .campo-etiqueta {
   grid-column: 1;
-  color: var(--c-texto-2);
-  font-size: var(--t-chico);
-  font-weight: 600;
 }
 .campo-editado {
   grid-column: 2;
   align-self: end;
-  color: var(--c-acento);
-  font-size: var(--t-chico);
-  font-weight: 600;
 }
 .entrada {
   grid-column: 1 / -1;
-  min-height: 2.75rem;
-}
-.entrada-mono,
-.mono {
-  font-family: var(--t-mono);
-  font-size: var(--t-chico);
-}
-/* Campo editado a mano: franja interna de 3 px, además del texto "Editado". */
-.entrada.editada {
-  box-shadow: inset 3px 0 0 var(--c-acento);
 }
 .campo-ayuda {
   grid-column: 1 / -1;
-  color: var(--c-texto-2);
-  font-size: var(--t-chico);
-  line-height: 1.4;
 }
 .error-campo {
   grid-column: 1 / -1;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.375rem;
-  color: var(--c-diferencia-t);
-  font-size: var(--t-chico);
-  line-height: 1.4;
-}
-.error-campo .icono {
-  width: 0.875rem;
-  height: 0.875rem;
-  margin-top: 0.125rem;
 }
 .edicion-lectura {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
   margin-top: var(--e-4);
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
   font-size: var(--t-chico);
   line-height: 1.4;
 }
@@ -682,7 +518,7 @@ body:not([data-conciliado]) .antiguedad {
   gap: 0.125rem;
 }
 .edicion-avisos-titulo {
-  color: var(--c-texto);
+  color: var(--c-tinta);
   font-weight: 600;
 }
 .edicion-avisos ul,
@@ -705,7 +541,7 @@ body:not([data-conciliado]) .antiguedad {
   display: none;
 }
 
-/* ---------- Detalles del registro: dos bloques con franja del tono, sin tarjeta ---------- */
+/* ---------- Detalles del registro: dos bloques con la marca del tono, sin tarjeta (compartidos con Pagos) ---------- */
 .detalles-registro {
   display: grid;
   gap: var(--e-3);
@@ -722,13 +558,13 @@ body:not([data-conciliado]) .antiguedad {
   flex-direction: column;
   gap: var(--e-2);
   padding: var(--e-3) var(--e-4);
-  background: var(--c-superficie-2);
+  background: var(--c-papel);
   border-left: 4px solid var(--tono-r, var(--c-neutro-r));
-  border-radius: var(--r-2);
+  border-radius: var(--r-0);
 }
 .detalle-bloque h3 {
   font-size: var(--t-h3);
-  font-weight: 600;
+  font-weight: var(--t-peso-fuerte);
   line-height: 1.3;
 }
 .detalle-bloque ul {
@@ -737,20 +573,20 @@ body:not([data-conciliado]) .antiguedad {
 }
 .detalle-bloque li {
   padding: var(--e-2) 0;
-  border-top: 1px solid var(--c-borde);
+  border-top: 1px solid var(--c-filete);
   font-size: var(--t-tabla);
   font-variant-numeric: tabular-nums;
 }
 .detalle-bloque li:first-child {
   border-top: 0;
 }
-/* "y 12 más": cierra la lista cuando se recortó a 50 renglones. */
+/* «y 12 más»: cierra la lista cuando se recortó a 50 renglones. */
 .detalle-bloque li.lista-resto {
-  color: var(--c-texto-2);
+  color: var(--c-tinta-2);
   font-size: var(--t-chico);
 }
 
-/* ---------- Cierre: barra de estado de la planilla (totales a la izquierda, "Vaciar planilla" a la derecha) ---------- */
+/* ---------- Cierre: totales a la izquierda, «Vaciar planilla» a la derecha ---------- */
 .cierre {
   justify-content: space-between;
   gap: var(--e-3) var(--e-5);
@@ -776,7 +612,7 @@ body:not([data-conciliado]) .antiguedad {
 }
 
 /* =========================================================================
-   Disposición compacta: contenedor de 40rem a 66rem (la CUIT y la fecha pasan a la columna "Comprobante")
+   Disposición compacta: interior de 40 a 66 rem (el CUIT y la fecha pasan a la columna «Comprobante»)
    ========================================================================= */
 @container interior (max-width: 65.99rem) {
   #tabla .c-emisor,
@@ -793,7 +629,7 @@ body:not([data-conciliado]) .antiguedad {
   #tabla td {
     padding: 0.625rem var(--e-2);
   }
-  #tabla th {
+  #tabla thead th {
     padding-inline: var(--e-2);
   }
   .meta-compacta {
@@ -805,7 +641,7 @@ body:not([data-conciliado]) .antiguedad {
     gap: 0.25rem;
     margin-top: 0.375rem;
   }
-  /* Sin registro la única columna de estado es "Lectura". */
+  /* Sin registro la única columna de estado es «Lectura». */
   #tabla.sin-conciliar .c-lectura {
     display: table-cell;
     width: 10rem;
@@ -819,11 +655,10 @@ body:not([data-conciliado]) .antiguedad {
 }
 
 /* =========================================================================
-   Lista: contenedor de menos de 40rem (la misma tabla, redibujada con CSS; sin tarjetas: cada fila es un bloque a todo el ancho
-   de la ventana, separado por un divisor de 1 px, con la franja a la izquierda). Los hijos de las celdas "Conciliación" y
-   "Comprobante" pasan a ser elementos de la grilla de la fila (display: contents).
+   Tarjetas: interior de menos de 40 rem (la misma tabla, redibujada con CSS). Cada fila es una hoja con cabeza de 1,5 px en tinta y su precinto a la izquierda; los hijos de las celdas
+   «Conciliación» y «Comprobante» pasan a ser elementos de la grilla de la fila (`display: contents`).
 
-     1 · ✓ Ya cargada                       (la etiqueta sola en su renglón: nunca se parte)
+     1 · ▨ Ya cargada                       (la etiqueta sola en su renglón: nunca se parte)
      Factura A                  $ 118.470,50
      0003-00001245
      30-99000001-4 · 05/10/2026   [Editar]
@@ -833,12 +668,16 @@ body:not([data-conciliado]) .antiguedad {
   .tabla-envoltorio {
     overflow: visible;
   }
-
   #tabla,
   #tabla tbody {
     display: block;
   }
-  /* Cabecera fuera de la vista, pero accesible (no display:none). */
+  #tabla tbody {
+    display: grid;
+    gap: var(--e-3);
+    padding: var(--e-3);
+  }
+  /* Cabecera fuera de la vista, pero accesible (no `display: none`). */
   #tabla thead {
     position: absolute;
     width: 1px;
@@ -847,24 +686,35 @@ body:not([data-conciliado]) .antiguedad {
     overflow: hidden;
     clip-path: inset(50%);
   }
+  #tabla thead th {
+    position: static;
+  }
 
   #tabla tbody tr {
+    position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
     column-gap: var(--e-2);
-    padding: var(--e-3);
-    border-bottom: 1px solid var(--c-borde);
-    box-shadow: inset 4px 0 0 var(--franja);
+    padding: var(--e-3) var(--e-3) var(--e-3) 1.125rem;
+    background: var(--c-hoja);
+    border: 1px solid var(--c-filete-medio);
+    border-top: var(--b-fuerte) solid var(--c-tinta);
   }
-  #tabla tbody tr:last-child {
-    border-bottom: 0;
+  /* El precinto sube a la tarjeta (la celda del número ya no es su contenedor). */
+  #tabla tbody tr > td:first-child {
+    position: static;
+  }
+  #tabla tbody tr > td:first-child::before {
+    inset: 0 auto 0 0;
   }
   #tabla tbody tr.fila-editando {
-    box-shadow: inset 6px 0 0 var(--c-acento);
-    background: var(--c-edicion);
+    background: var(--c-pleno-suave);
   }
-  /* display va aparte y con poca especificidad: .c-concilia y .c-comprobante (contents) y .c-emisor (none) tienen que poder pisarlo. */
+  #tabla tbody tr.fila-editando > td:first-child::before {
+    background-color: var(--c-pleno);
+  }
+  /* `display` va aparte y con poca especificidad: `.c-concilia` y `.c-comprobante` (contents) y `.c-emisor` (none) tienen que poder pisarlo. */
   #tabla tbody tr > td {
     display: block;
   }
@@ -882,11 +732,11 @@ body:not([data-conciliado]) .antiguedad {
       background: none;
     }
     #tabla tbody tr:not(.fila-edicion):not(.fila-editando):hover {
-      background: var(--c-superficie-2);
+      background: var(--c-papel-2);
     }
   }
 
-  /* Renglón 1: "1 · etiqueta" */
+  /* Renglón 1: «1 · etiqueta» */
   #tabla .c-num {
     grid-column: 1;
     grid-row: 1;
@@ -910,20 +760,19 @@ body:not([data-conciliado]) .antiguedad {
     display: block;
     width: auto;
   }
-  /* "30 días o más" comparte el renglón 1 con la etiqueta de estado: va a la derecha, sobre la columna del importe. */
+  /* «30 días o más» comparte el renglón 1 con la etiqueta de estado: va a la derecha, sobre la columna del importe. */
   #tabla .c-concilia .etiqueta-antigua {
     grid-column: 3;
     justify-self: end;
     margin: 0;
   }
-  /* Las etiquetas largas ("Cargada dos veces en el sistema") pueden pasar a dos renglones en un teléfono muy angosto en lugar de salirse de la tarjeta. */
+  /* Las etiquetas largas («Cargada dos veces en el sistema») pueden pasar a dos renglones en un teléfono muy angosto en lugar de salirse de la tarjeta. */
   #tabla .c-concilia .etiqueta-estado {
     max-width: 100%;
     padding-block: 0.125rem;
     white-space: normal;
   }
-  /* En 320 px la etiqueta de estado y "30 días o más" no entran juntas en el renglón 1 (se montaban 7 px): la de antigüedad baja al
-     final de la tarjeta, después del detalle, que ya dice cuántos días tiene. */
+  /* En 320 px la etiqueta de estado y «30 días o más» no entran juntas: la de antigüedad baja al final de la tarjeta, después del detalle, que ya dice cuántos días tiene. */
   @container interior (max-width: 19rem) {
     #tabla .c-concilia .etiqueta-antigua {
       grid-column: 1 / -1;
@@ -932,7 +781,7 @@ body:not([data-conciliado]) .antiguedad {
       margin-top: 0.375rem;
     }
   }
-  /* Sin registro la etiqueta de lectura también puede pasar a dos renglones ("Revisar antes de cargar" con el texto al 200 %). */
+  /* Sin registro la etiqueta de lectura también puede pasar a dos renglones («Revisar antes de cargar» con el texto al 200 %). */
   #tabla .c-lectura .etiqueta-estado {
     max-width: 100%;
     padding-block: 0.125rem;
@@ -958,7 +807,7 @@ body:not([data-conciliado]) .antiguedad {
     line-height: 1.3;
     text-align: right;
   }
-  /* Renglón 4: CUIT y fecha a la izquierda, "Editar" a la derecha. */
+  /* Renglón 4: CUIT y fecha a la izquierda, «Editar» a la derecha. */
   #tabla .c-comprobante .meta-compacta {
     display: block;
     grid-column: 1 / 3;
@@ -970,7 +819,7 @@ body:not([data-conciliado]) .antiguedad {
     grid-column: 3;
     grid-row: 4;
     align-self: center;
-    justify-self: end; /* "Editar" pegado al borde derecho, bajo el importe */
+    justify-self: end; /* «Editar» pegado al borde derecho, bajo el importe */
     width: auto;
     margin-top: var(--e-1);
   }
@@ -1002,7 +851,7 @@ body:not([data-conciliado]) .antiguedad {
   }
 
   /* Texto agrandado (zoom de texto al 200 %): el interior mide ~10 rem y el importe, que nunca se parte, ya no deja lugar al comprobante.
-     Todo pasa a una sola columna: el importe, la CUIT con la fecha y "Editar" van cada uno en su renglón, alineados a la izquierda. */
+     Todo pasa a una sola columna: el importe, el CUIT con la fecha y «Editar» van cada uno en su renglón, alineados a la izquierda. */
   @container interior (max-width: 14rem) {
     #tabla .c-importe {
       grid-column: 1 / -1;
@@ -1030,15 +879,16 @@ body:not([data-conciliado]) .antiguedad {
       grid-row: 9;
     }
   }
-  /* Panel de edición: pegado a la fila, con el mismo fondo y la franja gruesa. */
+  /* Panel de edición: pegado a la fila, con la hoja y el filete de 1,5 px en tinta a la izquierda. */
   #tabla tbody tr.fila-edicion {
     display: block;
     padding: var(--e-3);
-    background: var(--c-edicion);
-    box-shadow: inset 6px 0 0 var(--c-acento);
+    background: var(--c-hoja);
+    border-left: var(--b-fuerte) solid var(--c-tinta);
   }
   #tabla tbody tr.fila-edicion > td {
     padding: 0;
+    border-left: 0;
   }
   .campos-edicion {
     grid-template-columns: minmax(0, 1fr);
@@ -1055,7 +905,7 @@ body:not([data-conciliado]) .antiguedad {
   }
 }
 
-/* ---------- Herramientas y cierre en ventanas angostas ---------- */
+/* ---------- Herramientas y cierre en fichas angostas ---------- */
 @container ventana (max-width: 39.99rem) {
   .barra-planilla,
   .barra-pagos {
@@ -1063,40 +913,17 @@ body:not([data-conciliado]) .antiguedad {
     align-items: stretch;
     padding: var(--e-3);
   }
-  /* Filtros 2 × 2, sin desplazamiento: bordes compartidos (el hueco de 1 px deja ver el color del borde). */
-  .filtros {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-    gap: 1px;
-    background: var(--c-borde-fuerte);
-    border: 1px solid var(--c-borde-fuerte);
-    border-radius: var(--r-2);
-    overflow: hidden;
+  .campo-busqueda,
+  .barra-planilla .campo-barra:has(select) {
+    flex: none;
+    max-width: none;
   }
-  .filtro-opcion + .filtro-opcion {
-    margin-left: 0;
-  }
-  .filtro-opcion label,
-  .filtro-opcion:first-of-type label,
-  .filtro-opcion:last-of-type label {
-    justify-content: center;
-    height: 100%; /* llena la celda aunque la vecina tenga más renglones */
-    min-height: 2.75rem;
-    padding-block: 0.25rem;
-    border: 0;
-    border-radius: 0;
-    /* Con el texto agrandado la etiqueta pasa a dos renglones en lugar de ensanchar la grilla. */
-    flex-wrap: wrap;
-    text-align: center;
-    white-space: normal;
-  }
-  /* El anillo de foco queda adentro: el contenedor recorta lo que sobresale. */
-  .filtro-opcion input:focus-visible + label {
-    outline-offset: -3px;
+  .barra-planilla select {
+    width: 100%;
   }
   .boton-exportar {
     width: 100%;
+    margin-left: 0;
   }
   .cierre {
     flex-direction: column;
@@ -1107,52 +934,49 @@ body:not([data-conciliado]) .antiguedad {
   }
 }
 
-/* La leyenda "Mostrar en la planilla" solo se ve si hay lugar. */
-@container ventana (max-width: 61.99rem) {
-  .filtros legend {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
+/* ---------- Colores forzados: sin tramas, el precinto es un filete macizo y la fila en edición lo conserva; la palabra de la etiqueta dice el material ---------- */
+@media (forced-colors: active) {
+  #tabla tbody tr > td:first-child::before {
+    forced-color-adjust: none;
+    background-image: none;
+    background-color: transparent;
+  }
+  #tabla tr[data-concilia]:not([data-concilia="ya-cargada"]) > td:first-child::before,
+  #tabla tr[data-lectura="revisar"] > td:first-child::before,
+  #tabla tr[data-lectura="sin-qr"] > td:first-child::before,
+  #tabla tr[data-duplicada] > td:first-child::before,
+  #tabla tr[data-dos-veces] > td:first-child::before {
+    background-color: CanvasText;
+  }
+  #tabla tr.fila-editando > td:first-child::before {
+    background-color: Highlight;
+  }
+  .regla-mini-caja .tramo[data-material] {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border-color: CanvasText;
   }
 }
 
-/* ---------- Confirmación en dos pasos (data-confirmando lo pone el programador al primer clic) ---------- */
-.boton[data-confirmando],
-.boton-texto[data-confirmando] {
-  overflow: hidden;
-  background: var(--c-diferencia-r);
-  border-color: var(--c-diferencia-r);
-  color: var(--c-peligro-texto);
-}
-.boton[data-confirmando]::before,
-.boton-texto[data-confirmando]::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 2px;
-  background: currentColor;
-  transform-origin: left center;
-  animation: vaciar 4s linear forwards;
-}
-@keyframes vaciar {
-  to {
-    transform: scaleX(0);
+/* ---------- Impresión: la planilla se imprime sin el encabezado fijo ---------- */
+@media print {
+  #tabla thead th {
+    position: static;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .boton[data-confirmando]::before,
-  .boton-texto[data-confirmando]::before {
-    display: none;
-  }
-}
-@media (hover: hover) {
-  .boton[data-confirmando]:hover,
-  .boton-texto[data-confirmando]:hover {
-    background: var(--c-diferencia-t);
-    color: var(--c-superficie);
+
+/* ---------- Texto muy agrandado (1.4.4, T16 ronda 1) ----------
+   Con el texto al 200 % en un celular el interior de la ficha mide menos de 14 rem (a 320 px con el texto normal mide unos 16): las etiquetas, las fechas y los importes, que no se parten, dejan de entrar y
+   ensanchaban la página. Ahí pueden partirse. Con el texto normal nada de esto aplica. */
+@container interior (max-width: 13.99rem) {
+  .c-comprobante .linea-2,
+  .c-emisor,
+  .c-fecha,
+  .c-importe,
+  .etiqueta-estado,
+  .meta-compacta .codigo {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }

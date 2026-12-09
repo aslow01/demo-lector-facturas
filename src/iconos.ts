@@ -8,6 +8,7 @@ export const ICONOS = [
   "alerta",
   "error",
   "distinto",
+  "rombo",
   "guion",
   "copias",
   "sistema",
@@ -25,6 +26,18 @@ export const ICONOS = [
   "reloj",
   "pago",
   "bandeja",
+  "casa",
+  "carga",
+  "cruce",
+  "pagos",
+  "tema",
+  "movimiento",
+  "reiniciar",
+  "codigo",
+  "mas",
+  "portapapeles",
+  "lupa",
+  "informacion",
 ] as const;
 
 export type NombreIcono = (typeof ICONOS)[number];

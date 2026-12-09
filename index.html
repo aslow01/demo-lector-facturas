@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f1ece1" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a2550" />
     <meta
       name="description"
       content="Lee facturas electrónicas argentinas desde el código QR de ARCA, las cruza con lo ya cargado en su sistema y muestra qué falta cargar, qué está mal cargado y qué está duplicado. Todo en el navegador, con datos ficticios."
@@ -22,13 +24,14 @@
     <meta property="og:image" content="https://facturas.matiasormeno.com.ar/og-facturas.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Pantalla inicial de la demo: el título, tres pasos de lo que hace y las zonas para cargar las facturas y lo ya cargado en el sistema, con datos ficticios." />
+    <meta property="og:image:alt" content="Cruce del lote en la demo: una regla graduada azul con 11 de 21 facturas que cierran y, al lado, los tramos de las que no cierran (falta cargar, duplicadas, mal cargadas, para revisar y sin QR), con datos ficticios." />
     <meta name="twitter:card" content="summary_large_image" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B6B70' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Crect x='8' y='8' width='8' height='8' rx='1'/%3E%3C/svg%3E"
-    />
+    <!-- Marca: el cuadrado del código QR (la medida es el campo cobalto). Los colores siguen la preferencia del dispositivo, como el resto. -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cstyle%3E.t%7Bstroke:%2317140F%7D.p%7Bfill:%231F3FD1%7D@media (prefers-color-scheme:dark)%7B.t%7Bstroke:%23EDF3FA%7D.p%7Bfill:%23F1ECE1%7D%7D%3C/style%3E%3Crect class='t' x='3' y='3' width='18' height='18' rx='3'/%3E%3Crect class='p' x='8' y='8' width='8' height='8' rx='1' stroke='none'/%3E%3C/svg%3E" />
+    <!-- Las tres fuentes de la casa, alojadas en este sitio (la política de contenido solo permite 'self'). Precarga: el texto no espera al CSS para empezar a bajarlas. -->
+    <link rel="preload" href="/src/estilos/sistema/fuentes/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/estilos/sistema/fuentes/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/estilos/sistema/fuentes/red-hat-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <!-- Sprite de íconos (dibujados a mano, 24 × 24, trazo 1.75, currentColor). Se usan con <svg class="icono"><use href="#i-…" /></svg>. -->
@@ -38,6 +41,7 @@
       <symbol id="i-punto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none" /></symbol>
       <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4L21.5 20h-19z" /><path d="M12 10v4" /><path d="M12 17.2h.01" /></symbol>
       <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9 9l6 6" /><path d="M15 9l-6 6" /></symbol>
+      <symbol id="i-rombo" viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z" /><path d="M12 8v5" /><path d="M12 16h.01" /></symbol>
       <symbol id="i-distinto" viewBox="0 0 24 24"><path d="M5 9h14" /><path d="M5 15h14" /><path d="M15 5l-6 14" /></symbol>
       <symbol id="i-guion" viewBox="0 0 24 24"><path d="M6 12h12" /></symbol>
       <symbol id="i-copias" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></symbol>
@@ -57,986 +61,1293 @@
       <symbol id="i-planilla" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9.5h18" /><path d="M9 9.5V20" /><path d="M15 9.5V20" /></symbol>
       <symbol id="i-pago" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 9.5h.01" /><path d="M17.5 14.5h.01" /></symbol>
       <symbol id="i-bandeja" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8" /><path d="M4 13v6h16v-6" /><path d="M4 13h5l1 2.5h4l1-2.5h5" /></symbol>
+      <!-- Íconos de «Pie de rey» (14.14): trazo de 1,5 px, caja de 24, sin rellenos de color. -->
+      <symbol id="i-casa" viewBox="0 0 24 24"><path d="M4 9h16v4H4z" /><path d="M8 13v7" /><path d="M8 9V4h4" /></symbol>
+      <symbol id="i-carga" viewBox="0 0 24 24"><path d="M12 4v10" /><path d="M8 10l4 4 4-4" /><path d="M4 19h16" /></symbol>
+      <symbol id="i-cruce" viewBox="0 0 24 24"><path d="M4 5h6v14H4z" /><path d="M14 5h6v14h-6z" /></symbol>
+      <symbol id="i-pagos" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" /><circle cx="12" cy="12" r="2.5" /></symbol>
+      <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 4v16" /><path d="M12 8a4 4 0 0 1 0 8" /></symbol>
+      <symbol id="i-movimiento" viewBox="0 0 24 24"><path d="M9 6v12" /><path d="M15 6v12" /></symbol>
+      <symbol id="i-reiniciar" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7" /><path d="M20 4v5h-5" /></symbol>
+      <symbol id="i-codigo" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5" /><path d="M15 7l5 5-5 5" /></symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></symbol>
+      <symbol id="i-portapapeles" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" /><path d="M9 5V3h6v2" /><path d="M9 11h6" /><path d="M9 15h6" /></symbol>
+      <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="M16 16l5 5" /></symbol>
+      <symbol id="i-informacion" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><path d="M12 7.5h.01" /></symbol>
     </svg>
 
-    <a class="saltar" href="#resultado">Ir al resultado</a>
+    <a class="saltar" href="#contenido">Ir al contenido</a>
 
-    <div class="pagina" id="pagina">
-      <header class="barra">
-        <div class="barra-interior">
+    <!--
+      Marco de «Pie de rey» (la especificación de la interfaz, 14.4). Una sola lista de módulos para el lateral (desde 64 rem) y otra para la barra inferior (por debajo): el CSS muestra una u otra.
+      Las láminas (`.lamina[data-vista]`) están todas acá: el enrutador (src/marco.ts) muestra una y oculta las demás con `hidden`; nunca las crea.
+      Las zonas marcadas con un comentario «vista: …» son de cada maquetador (T10 marco, T11 cruce y cajón, T13 carga, planilla y guía, T13b pagos): dentro de la suya solo se tocan clases y elementos decorativos
+      con `aria-hidden="true"`; el orden del DOM y los nombres accesibles no cambian. Las clases son las de 14.13 (nombres congelados).
+    -->
+    <div class="marco" id="pagina">
+      <header class="marco-cabeza" role="banner">
+        <!-- vista: marco (barra superior del celular) -->
+        <div class="barra-movil">
           <p class="marca">
-            <svg class="icono icono-marca" aria-hidden="true" focusable="false"><use href="#i-marca" /></svg>
-            <span>Lector de facturas</span>
+            <svg class="icono icono-marca" aria-hidden="true" focusable="false"><use href="#i-casa" /></svg>
+            <span class="marca-nombre">Lector de facturas</span>
           </p>
-          <p class="etiqueta-demo etiqueta-demo-barra">Demo con datos ficticios</p>
-          <div class="guia-ancla">
-            <button type="button" class="guia-abrir" id="guia-abrir" aria-expanded="false" aria-controls="guia">
-              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-ayuda" /></svg>
-              <span>¿Cómo funciona?</span>
-            </button>
-          </div>
-          <nav aria-label="Portafolio">
-            <a class="volver" href="https://matiasormeno.com.ar/" rel="noopener">
-              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-flecha-izq" /></svg>
-              <span class="volver-texto"><span class="volver-extra">Volver al </span><span class="volver-palabra">portafolio</span></span>
-            </a>
-          </nav>
+          <p class="etiqueta-demo"><span aria-hidden="true">Datos ficticios</span><span class="solo-lectores">Demo con datos ficticios</span></p>
         </div>
-        <!-- Aviso de primera visita: en el flujo, debajo de la barra (no flota ni tapa el título). -->
-        <div class="barra-globo">
-          <div class="guia-globo" id="guia-globo" hidden>
-            <p>¿Primera vez? Vea en 4 pasos cómo se usa.</p>
-            <button type="button" class="boton-enlace" id="guia-globo-abrir">Ver la guía</button>
-            <button type="button" class="guia-globo-cerrar" id="guia-globo-cerrar" aria-label="Cerrar el aviso">
-              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-cerrar" /></svg>
-            </button>
-          </div>
+        <!-- vista: marco (barra de lámina de escritorio) -->
+        <div class="barra-lamina">
+          <p class="lamina-codigo" id="lamina-codigo">FA-01 · Carga</p>
+          <p class="etiqueta-demo"><span aria-hidden="true">Datos ficticios</span><span class="solo-lectores">Demo con datos ficticios</span></p>
+          <p class="lamina-referencia" id="fecha-texto" hidden></p>
         </div>
       </header>
 
-      <main id="contenido">
-        <!-- Módulos de la página: dos pestañas (ARIA tabs). Cada panel se oculta con `hidden` y conserva su estado. Las maneja src/pestanas.ts. -->
-        <div class="pestanas-barra">
-          <div class="pestanas" role="tablist" aria-label="Módulos">
-            <button type="button" role="tab" id="pestana-facturas" aria-selected="true" aria-controls="panel-facturas" data-titulo="Lector y conciliador de facturas" data-saltar="titulo-resultado" data-saltar-texto="Ir al resultado">
+      <!-- vista: marco (lateral) -->
+      <nav class="lateral" id="lateral" aria-label="Módulos">
+        <p class="lateral-marca">
+          <svg class="icono icono-marca" aria-hidden="true" focusable="false"><use href="#i-casa" /></svg>
+          <span class="marca-nombre">Lector de facturas</span>
+        </p>
+        <ul class="lateral-nav">
+          <li>
+            <a class="lateral-item" href="#/carga" data-vista="carga">
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-carga" /></svg>
+              <span class="lateral-texto">Carga</span>
+              <span class="contador" aria-hidden="true" hidden></span>
+            </a>
+          </li>
+          <li class="lateral-rotulo" aria-hidden="true">Conciliación</li>
+          <li>
+            <a class="lateral-item" href="#/cruce" data-vista="cruce">
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-cruce" /></svg>
+              <span class="lateral-texto">Cruce</span>
+              <span class="contador" aria-hidden="true" hidden></span>
+            </a>
+          </li>
+          <li>
+            <a class="lateral-item" href="#/planilla" data-vista="planilla">
               <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-planilla" /></svg>
-              <span>Facturas</span>
+              <span class="lateral-texto">Planilla</span>
+              <span class="contador" aria-hidden="true" hidden></span>
+            </a>
+          </li>
+          <li class="lateral-rotulo" aria-hidden="true">Pagos</li>
+          <li>
+            <a class="lateral-item" href="#/pagos" data-vista="pagos">
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-pagos" /></svg>
+              <span class="lateral-texto">Pagos</span>
+              <span class="contador" aria-hidden="true" hidden></span>
+            </a>
+          </li>
+        </ul>
+        <div class="lateral-pie">
+          <a class="lateral-item" id="guia-abrir" href="#/como-funciona" data-vista="como-funciona">
+            <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-ayuda" /></svg>
+            <span class="lateral-texto">Cómo funciona</span>
+          </a>
+          <button type="button" class="lateral-item" id="reiniciar-datos">
+            <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-reiniciar" /></svg>
+            <span class="lateral-texto">Reiniciar los datos</span>
+          </button>
+          <details class="apariencia" id="apariencia">
+            <summary>
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-tema" /></svg>
+              <span class="lateral-texto">Apariencia</span>
+            </summary>
+            <fieldset class="segmentado">
+              <legend>Tema</legend>
+              <label><input type="radio" name="tema-lateral" value="claro" data-tema="claro" /><span>Claro</span></label>
+              <label><input type="radio" name="tema-lateral" value="oscuro" data-tema="oscuro" /><span>Oscuro</span></label>
+              <label><input type="radio" name="tema-lateral" value="automatico" data-tema="automatico" checked /><span><span aria-hidden="true">Auto</span><span class="solo-lectores">Automático</span></span></label>
+            </fieldset>
+            <button type="button" class="boton boton-secundario boton-chico" data-mov aria-pressed="false">
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-movimiento" /></svg>
+              Sin animaciones
             </button>
-            <button type="button" role="tab" id="pestana-pagos" aria-selected="false" aria-controls="panel-pagos" tabindex="-1" data-hash="pagos" data-titulo="Conciliador de pagos · Lector y conciliador de facturas" data-saltar="titulo-resultado-pagos" data-saltar-texto="Ir al resultado de pagos">
-              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-pago" /></svg>
-              <span>Pagos</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="panel" role="tabpanel" id="panel-facturas" aria-labelledby="pestana-facturas">
-        <div class="encabezado">
-          <div class="encabezado-texto">
-            <p class="etiqueta-demo etiqueta-demo-encabezado">Demo con datos ficticios</p>
-            <h1>Lector y conciliador de facturas</h1>
-            <p class="bajada">
-              Lee el código QR de las facturas electrónicas, las cruza con lo ya cargado en su sistema y muestra en
-              segundos qué falta cargar, qué está mal cargado y qué está duplicado.
-            </p>
-            <p class="bajada-nota">
-              Demo propia, escrita desde cero con datos ficticios, sobre el mismo tipo de problema que resolví en el trabajo: conciliar lo cargado contra los comprobantes.
-              <a href="https://matiasormeno.com.ar/casos/automatizacion-facturas/" rel="noopener">Ver el caso de estudio<svg class="icono" aria-hidden="true" focusable="false"><use href="#i-flecha-der" /></svg></a>
-            </p>
-            <p class="arranque">
-              <button type="button" class="boton boton-grande" id="ejemplo-completo">Ver un ejemplo completo</button>
-              <span class="nota">Muestra el resultado de la conciliación.</span>
-            </p>
-            <p class="privacidad" role="note">
-              <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-candado" /></svg>
-              <span>Sus archivos no salen de este navegador: no se envían a ningún servidor.</span>
-            </p>
-          </div>
-
-          <section class="que-hace" aria-labelledby="titulo-que-hace">
-            <h2 id="titulo-que-hace" class="rotulo">Qué hace</h2>
-            <ol class="proceso">
-              <li>
-                <span class="proceso-titulo">Lee el QR</span>
-                <span class="proceso-texto">de cada factura, en su navegador</span>
-              </li>
-              <li>
-                <span class="proceso-titulo">Cruza con su sistema</span>
-                <span class="proceso-texto">contra el CSV de lo ya cargado</span>
-              </li>
-              <li>
-                <span class="proceso-titulo">Muestra qué falta</span>
-                <span class="proceso-texto">y qué está mal cargado o duplicado</span>
-              </li>
-            </ol>
-          </section>
-        </div>
-
-        <!--
-          Escritorio con ventanas. Anatomía de cada ventana:
-          .ventana > .ventana-barra (título) · [.ventana-herramientas] · .ventana-interior · [.ventana-estado].
-          Las barras de estado no usan `hidden`: si están vacías miden 0 por CSS (las regiones role="status" deben existir siempre).
-          Plegar lo hace el programador: `hidden` en cada id de aria-controls y `data-plegada` en la .ventana.
-        -->
-        <div class="fuentes">
-          <section class="ventana" id="fuente-comprobantes" aria-labelledby="titulo-cargar">
-            <div class="ventana-barra">
-              <span class="ventana-icono ventana-paso" aria-hidden="true">1</span>
-              <h2 id="titulo-cargar" tabindex="-1">Facturas recibidas</h2>
-              <span class="ventana-meta num" id="meta-comprobantes"></span>
-              <div class="ventana-controles">
-                <button
-                  type="button"
-                  class="ventana-plegar"
-                  aria-expanded="true"
-                  aria-controls="interior-comprobantes"
-                  aria-label="Ver contenido de: Facturas recibidas"
-                >
-                  <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="ventana-interior" id="interior-comprobantes">
-              <div class="zona" id="zona" data-estado="vacia">
-                <input id="archivos" class="zona-input" type="file" multiple accept="application/pdf,image/*" />
-                <label for="archivos" class="zona-etiqueta">
-                  <svg class="icono zona-icono zona-icono-subir" aria-hidden="true" focusable="false"><use href="#i-subir" /></svg>
-                  <svg class="icono zona-icono zona-icono-ok" aria-hidden="true" focusable="false"><use href="#i-check" /></svg>
-                  <span class="zona-texto">
-                    <span class="zona-titulo" id="estado-zona">Arrastre PDF o imágenes aquí o elíjalos</span>
-                    <span class="zona-ayuda">Con el QR de ARCA. Hasta 15 MB por archivo.</span>
-                  </span>
-                  <progress class="zona-progreso" id="progreso" max="100" value="0" aria-label="Avance de la lectura"></progress>
-                  <span class="zona-accion">Agregar más</span>
-                </label>
-              </div>
-
-              <details class="desplegable">
-                <summary>
-                  <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                  Pegar direcciones del QR
-                </summary>
-                <form class="url" id="form-url" novalidate>
-                  <label for="url-qr">Una dirección por línea</label>
-                  <textarea id="url-qr" rows="3" spellcheck="false" autocomplete="off" placeholder="https://www.afip.gob.ar/fe/qr/?p=..."></textarea>
-                  <button type="submit" class="boton boton-secundario">Agregar direcciones</button>
-                </form>
-              </details>
-
-              <p class="fuente-ejemplo">
-                <button type="button" class="boton-enlace" id="ejemplos">Probar solo con facturas de ejemplo</button>
-                <span class="nota">Empresas y CUIT inventados.</span>
-              </p>
-              <p class="fuente-ejemplo" id="facturas-pdf">
-                <a class="boton-enlace" id="descargar-pdf" href="ejemplos/factura-ejemplo-a-1245.pdf" download>Descargar una factura de ejemplo (PDF ficticio)</a>
-                <span class="nota">
-                  Sirve para probar la lectura del QR sin una factura real. Hay dos más:
-                  <a href="ejemplos/factura-ejemplo-b-77.pdf" download>factura B</a> y
-                  <a href="ejemplos/factura-ejemplo-a-usd-1251.pdf" download>factura en dólares</a>.
-                </span>
-              </p>
-            </div>
-
-            <div class="ventana-estado"><p id="mensajes" class="mensajes" role="status" aria-live="polite"></p></div>
-          </section>
-
-          <section class="ventana" id="fuente-registro" aria-labelledby="titulo-concilia">
-            <div class="ventana-barra">
-              <span class="ventana-icono ventana-paso" aria-hidden="true">2</span>
-              <h2 id="titulo-concilia" tabindex="-1">Lo ya cargado en su sistema</h2>
-              <span class="ventana-meta num" id="meta-registro">Opcional</span>
-              <div class="ventana-controles">
-                <button
-                  type="button"
-                  class="ventana-plegar"
-                  aria-expanded="true"
-                  aria-controls="interior-registro"
-                  aria-label="Ver contenido de: Lo ya cargado en su sistema"
-                >
-                  <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="ventana-interior" id="interior-registro">
-              <p class="fuente-explicacion">
-                Suba el CSV que exporta su sistema de gestión y la planilla indicará qué comprobantes hay por cargar, cuáles
-                ya están y cuáles están mal cargados.
-              </p>
-
-              <div class="zona-fila">
-                <div class="zona zona-registro" id="zona-registro" data-estado="vacia">
-                  <input id="archivo-registro" class="zona-input" type="file" accept=".csv,text/csv,text/plain" />
-                  <label for="archivo-registro" class="zona-etiqueta">
-                    <svg class="icono zona-icono zona-icono-subir" aria-hidden="true" focusable="false"><use href="#i-subir" /></svg>
-                    <svg class="icono zona-icono zona-icono-ok" aria-hidden="true" focusable="false"><use href="#i-check" /></svg>
-                    <span class="zona-texto">
-                      <span class="zona-titulo" id="estado-zona-registro">Arrastre el CSV aquí o elíjalo</span>
-                      <span class="zona-ayuda">Hasta 2 MB y 20.000 líneas.</span>
-                    </span>
-                    <span class="zona-accion">Cambiar</span>
-                  </label>
-                </div>
-                <button type="button" class="boton-texto" id="quitar-registro" hidden>Quitar registro</button>
-              </div>
-
-              <details class="desplegable" id="detalle-formato">
-                <summary>
-                  <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                  ¿Qué formato debe tener el archivo?
-                </summary>
-                <div class="desplegable-cuerpo">
-                  <p>
-                    CSV o archivo de texto con separador punto y coma, coma o tabulador, con una primera línea de
-                    encabezados. Las columnas se reconocen por su nombre, sin importar mayúsculas, tildes ni orden:
-                  </p>
-                  <ul>
-                    <li><strong>CUIT:</strong> cuit, cuit emisor, cuit proveedor (con o sin guiones).</li>
-                    <li><strong>Tipo:</strong> tipo, tipo comprobante. Código de ARCA (1, 6…) o nombre (Factura A).</li>
-                    <li><strong>Punto de venta:</strong> punto de venta, pto vta, pv.</li>
-                    <li><strong>Número:</strong> numero, nro, numero comprobante.</li>
-                    <li><strong>Importe:</strong> importe, total. Acepta 1.234,56 y 1,234.56. En las notas de crédito se ignora el signo.</li>
-                  </ul>
-                  <p>
-                    <strong>Codificación:</strong> UTF-8 (con o sin marca de orden de bytes), UTF-16 con marca de orden de
-                    bytes y Windows-1252. El «Texto Unicode (*.txt)» que guarda Excel (UTF-16 con tabuladores) también sirve.
-                  </p>
-                  <p>
-                    El CSV que exporta esta misma página también se acepta. Un comprobante se identifica por CUIT emisor,
-                    tipo, punto de venta y número, y el importe debe coincidir al centavo.
-                  </p>
-                </div>
-              </details>
-
-              <p class="fuente-ejemplo">
-                <button type="button" class="boton-enlace" id="registro-ejemplo">Probar solo con un registro de ejemplo</button>
-              </p>
-            </div>
-
-            <div class="ventana-estado"><p id="mensajes-registro" class="mensajes" role="status" aria-live="polite"></p></div>
-          </section>
-        </div>
-
-        <section class="ventana" id="resultado" aria-labelledby="titulo-resultado">
-          <div class="ventana-barra">
-            <span class="ventana-icono ventana-paso" aria-hidden="true">3</span>
-            <h2 id="titulo-resultado" tabindex="-1">Resultado</h2>
-            <span class="ventana-meta num" id="meta-resultado"></span>
-            <div class="ventana-controles">
-              <button
-                type="button"
-                class="ventana-plegar"
-                aria-expanded="true"
-                aria-controls="interior-resultado"
-                aria-label="Ver contenido de: Resultado"
-              >
-                <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="ventana-interior" id="interior-resultado">
-            <!-- Sin comprobantes: silueta del resultado y la invitación a ver el ejemplo. -->
-            <div class="vacio-resultado" id="vacio-resultado">
-              <div class="silueta" aria-hidden="true">
-                <div class="silueta-principal">
-                  <span class="rotulo">Falta cargar</span>
-                  <span class="silueta-cifra">—</span>
-                </div>
-                <div class="silueta-filas">
-                  <span class="silueta-fila"></span>
-                  <span class="silueta-fila"></span>
-                  <span class="silueta-fila"></span>
-                </div>
-              </div>
-              <div class="vacio-texto">
-                <p id="vacio">El resultado aparece aquí. Cargue sus facturas o vea el ejemplo completo.</p>
-                <button type="button" class="boton boton-secundario" id="ejemplo-completo-2">Ver un ejemplo completo</button>
-              </div>
-            </div>
-
-            <!-- Con comprobantes: protagonista y, a su lado, lo que requiere atención (o el siguiente paso). -->
-            <div class="resultado-resumen" id="resultado-resumen">
-              <div class="protagonista" id="concilia-principal"></div>
-
-              <section class="siguiente-paso" id="siguiente-paso" aria-labelledby="titulo-siguiente-paso">
-                <h3 id="titulo-siguiente-paso">Siguiente paso</h3>
-                <p>Suba lo ya cargado en su sistema para saber qué falta cargar.</p>
-                <button type="button" class="boton boton-secundario" id="registro-ejemplo-2">Usar el registro de ejemplo</button>
-              </section>
-
-              <section class="atencion" id="concilia-resumen" aria-labelledby="titulo-atencion" hidden>
-                <h3 id="titulo-atencion">Requieren atención</h3>
-                <div id="concilia-atencion"></div>
-              </section>
-            </div>
-          </div>
-
-          <div class="ventana-estado linea-menor"><span id="concilia-menor"></span><span id="lectura-resumen"></span></div>
-        </section>
-
-        <section class="ventana ventana-planilla" id="planilla" aria-labelledby="titulo-planilla">
-          <div class="ventana-cabeza">
-            <div class="ventana-barra">
-              <svg class="icono ventana-icono" aria-hidden="true" focusable="false"><use href="#i-planilla" /></svg>
-              <h2 id="titulo-planilla" tabindex="-1">Planilla de comprobantes</h2>
-              <span class="ventana-meta num" id="meta-planilla"></span>
-              <div class="ventana-controles">
-                <button
-                  type="button"
-                  class="ventana-plegar"
-                  aria-expanded="true"
-                  aria-controls="barra-planilla interior-planilla"
-                  aria-label="Ver contenido de: Planilla de comprobantes"
-                >
-                  <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="ventana-herramientas barra-planilla" id="barra-planilla">
-              <fieldset class="filtros" id="filtros">
-                <legend>Mostrar en la planilla</legend>
-                <span class="filtro-opcion">
-                  <input type="radio" name="filtro" id="filtro-todas" value="todas" checked />
-                  <label for="filtro-todas">Todas <span class="conteo" id="conteo-todas"></span></label>
-                </span>
-                <span class="filtro-opcion">
-                  <input type="radio" name="filtro" id="filtro-faltan" value="faltan" />
-                  <label for="filtro-faltan">Falta cargar <span class="conteo" id="conteo-faltan"></span></label>
-                </span>
-                <span class="filtro-opcion">
-                  <input type="radio" name="filtro" id="filtro-revisar" value="revisar" />
-                  <label for="filtro-revisar">Revisar <span class="conteo" id="conteo-revisar"></span></label>
-                </span>
-                <span class="filtro-opcion">
-                  <input type="radio" name="filtro" id="filtro-diferencias" value="diferencias" />
-                  <label for="filtro-diferencias">Mal cargadas <span class="conteo" id="conteo-diferencias"></span></label>
-                </span>
-              </fieldset>
-              <button type="button" class="boton boton-secundario boton-exportar" id="exportar">
-                <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-csv" /></svg>
-                Exportar CSV
-              </button>
-            </div>
-          </div>
-
-          <div class="ventana-interior" id="interior-planilla">
-            <!-- Ordenar y antigüedad (solo con registro). Es un <details>: abierto en pantallas anchas y plegado en celular (main.ts fija el
-                 estado inicial según el ancho y respeta lo que elija la persona). Los ids los conecta main.ts por delegación de eventos. -->
-            <details class="antiguedad" id="barra-antiguedad" open>
-              <summary class="antiguedad-resumen rotulo">
-                <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                <span>Ordenar y antigüedad<span class="antiguedad-activo" id="antiguedad-activo"></span></span>
-              </summary>
-              <div class="antiguedad-cuerpo">
-                <div class="antiguedad-campos">
-                  <div class="campo-barra">
-                    <label for="orden-planilla">Orden</label>
-                    <select id="orden-planilla">
-                      <option value="numero">Orden de la planilla</option>
-                      <option value="antiguedad">Lo que falta cargar, de la más antigua a la más nueva</option>
-                    </select>
-                  </div>
-                  <div class="campo-barra">
-                    <label for="fecha-referencia">Fecha de referencia</label>
-                    <input type="date" id="fecha-referencia" aria-describedby="referencia-antiguedad nota-dias" />
-                  </div>
-                  <div class="campo-barra campo-barra-dias">
-                    <label for="umbral-antiguedad">Marcar desde (días)</label>
-                    <input type="number" id="umbral-antiguedad" min="1" max="3650" step="1" inputmode="numeric" aria-describedby="nota-dias" />
-                  </div>
-                </div>
-                <p class="nota" id="referencia-antiguedad"></p>
-                <p class="nota" id="nota-dias">Cuenta los días corridos desde la fecha de emisión hasta la fecha de referencia; no tiene en cuenta plazos fiscales.</p>
-              </div>
-            </details>
-
-            <!-- Control del comprobante: cuántos comprobantes tienen observaciones y un filtro para verlos. main.ts lo muestra y lo escribe. -->
-            <div class="control-resumen" id="control-resumen" data-tono="neutro" hidden>
-              <p class="control-texto">
-                <span class="control-icono" id="control-icono"></span>
-                <span><strong id="control-titular"></strong> <span class="control-detalle" id="control-detalle"></span></span>
-              </p>
-              <button type="button" class="boton boton-chico boton-secundario" id="control-filtrar" aria-pressed="false" aria-describedby="control-titular">
-                Ver solo estos
-              </button>
-            </div>
-
-            <div class="tabla-envoltorio" id="envoltorio" hidden>
-              <table id="tabla" class="sin-conciliar">
-                <caption class="solo-lectores">
-                  Comprobantes leídos. Con el botón Editar de cada fila se pueden corregir los datos a mano.
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col" class="c-num">N.º</th>
-                    <th scope="col" class="c-concilia">Conciliación</th>
-                    <th scope="col" class="c-comprobante">Comprobante</th>
-                    <th scope="col" class="c-emisor">CUIT emisor</th>
-                    <th scope="col" class="c-fecha">Fecha</th>
-                    <th scope="col" class="c-importe">Importe</th>
-                    <th scope="col" class="c-lectura">Lectura</th>
-                    <th scope="col" class="c-acciones"><span class="solo-lectores">Acciones</span></th>
-                  </tr>
-                </thead>
-                <tbody id="cuerpo"></tbody>
-              </table>
-            </div>
-
-            <div class="ventana-seccion">
-              <p id="concilia-avisos" class="nota aviso-planilla"></p>
-
-              <p id="nota-ejemplo" class="nota nota-ejemplo" hidden>
-                Este ejemplo incluye a propósito casos difíciles: duplicado, mal cargado (otro importe u otro emisor), cargado dos
-                veces, CUIT inválido, fecha futura e imagen sin QR. Las filas 12 a 21 muestran el control del comprobante: total que no
-                cierra, factura C con IVA, CAE vencido, CUIT del receptor inválido y filas en orden (abra «Editar» para ver el desglose).
-              </p>
-
-              <div class="detalles-registro">
-                <section class="detalle-bloque" id="dos-veces" data-tono="revisar" aria-labelledby="titulo-dos-veces" hidden>
-                  <h3 id="titulo-dos-veces" tabindex="-1">Cargadas dos veces en el sistema</h3>
-                  <p class="nota">Es un error del sistema: no debería permitir cargar dos veces el mismo comprobante. Hay que dar de baja la copia que sobra.</p>
-                  <ul id="lista-dos-veces"></ul>
-                </section>
-                <section class="detalle-bloque" id="no-recibidas" data-tono="neutro" aria-labelledby="titulo-no-recibidas" hidden>
-                  <h3 id="titulo-no-recibidas" tabindex="-1">Cargadas en el sistema y no recibidas</h3>
-                  <p class="nota">Figuran en el registro, pero no hay ningún comprobante en la planilla con esa identificación.</p>
-                  <ul id="lista-no-recibidas"></ul>
-                </section>
-              </div>
-            </div>
-          </div>
-
-          <div class="ventana-estado cierre">
-            <div class="totales" id="totales" hidden>
-              <h3 class="solo-lectores">Totales por moneda</h3>
-              <ul id="lista-totales"></ul>
-              <p class="nota">Las notas de crédito restan y los duplicados no se suman. No se convierte entre monedas.</p>
-            </div>
-            <button type="button" class="boton boton-secundario boton-vaciar" id="vaciar">Vaciar planilla</button>
-          </div>
-        </section>
-        </div>
-
-        <!--
-          Pagos: segunda mitad del ciclo (factura recibida, cargada, pagada). Mismas ventanas que la pestaña Facturas.
-          Hasta que se carga un extracto solo se ven la portada y las dos primeras ventanas; las tres últimas llevan `ventana-con-extracto`.
-          Lo escribe src/pagos-pantalla.ts por los ids de acá. Todo texto de un archivo entra con textContent.
-        -->
-        <div class="panel panel-pagos" role="tabpanel" id="panel-pagos" aria-labelledby="pestana-pagos" hidden>
-          <div class="encabezado encabezado-pagos">
-            <div class="encabezado-texto">
-              <p class="etiqueta-demo etiqueta-demo-encabezado">Demo con datos ficticios</p>
-              <h1>Conciliador de pagos</h1>
-              <p class="bajada">
-                Cruza lo que se pagó con las facturas de la planilla y muestra qué facturas están pagadas, cuáles faltan y qué pagos
-                no tienen factura.
-              </p>
-              <p class="arranque">
-                <button type="button" class="boton boton-grande" id="pagos-ejemplo">Ver un ejemplo de pagos</button>
-                <span class="nota">Carga las facturas de ejemplo y un extracto ficticio.</span>
-              </p>
-            </div>
-          </div>
-
-          <section class="ventana" id="fuente-extracto" aria-labelledby="titulo-extracto">
-            <div class="ventana-barra">
-              <span class="ventana-icono ventana-paso" aria-hidden="true">1</span>
-              <h2 id="titulo-extracto" tabindex="-1">Extracto de pagos</h2>
-              <span class="ventana-meta num" id="meta-extracto"></span>
-              <div class="ventana-controles">
-                <button
-                  type="button"
-                  class="ventana-plegar"
-                  aria-expanded="true"
-                  aria-controls="interior-extracto"
-                  aria-label="Ver contenido de: Extracto de pagos"
-                >
-                  <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="ventana-interior" id="interior-extracto">
-              <p class="fuente-explicacion">
-                Suba el CSV de pagos que exporta su banco o su sistema. Cada pago se cruza con las facturas de la planilla, en este
-                orden: por la referencia de la factura, por CUIT e importe y por suma de facturas. Lo dudoso no se decide: queda para revisar.
-              </p>
-
-              <div class="zona-fila">
-                <div class="zona zona-registro" id="zona-extracto" data-estado="vacia">
-                  <input id="archivo-extracto" class="zona-input" type="file" accept=".csv,text/csv,text/plain" />
-                  <label for="archivo-extracto" class="zona-etiqueta">
-                    <svg class="icono zona-icono zona-icono-subir" aria-hidden="true" focusable="false"><use href="#i-subir" /></svg>
-                    <svg class="icono zona-icono zona-icono-ok" aria-hidden="true" focusable="false"><use href="#i-check" /></svg>
-                    <span class="zona-texto">
-                      <span class="zona-titulo" id="estado-zona-extracto">Arrastre el CSV aquí o elíjalo</span>
-                      <span class="zona-ayuda">Hasta 2 MB y 20.000 líneas.</span>
-                    </span>
-                    <span class="zona-accion">Cambiar</span>
-                  </label>
-                </div>
-                <button type="button" class="boton-texto" id="quitar-extracto" hidden>Quitar extracto</button>
-              </div>
-
-              <p class="nota" id="facturas-a-conciliar"></p>
-
-              <details class="desplegable" id="detalle-formato-pagos">
-                <summary>
-                  <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                  ¿Qué formato debe tener el extracto?
-                </summary>
-                <div class="desplegable-cuerpo">
-                  <p>
-                    CSV o archivo de texto con separador punto y coma, coma o tabulador y una primera línea de encabezados. Las columnas
-                    se reconocen por su nombre, sin importar mayúsculas, tildes ni orden:
-                  </p>
-                  <ul>
-                    <li><strong>Fecha</strong> (obligatoria): fecha, fecha de pago. Acepta DD/MM/AAAA y AAAA-MM-DD.</li>
-                    <li><strong>Importe</strong> (obligatoria): importe, monto. Acepta 1.234,56 y 1,234.56. Solo pesos.</li>
-                    <li><strong>CUIT</strong> y/o <strong>Referencia</strong> (al menos una): el CUIT del proveedor y el texto libre donde se escribe la factura («FA 0003-00001245»).</li>
-                    <li><strong>Opcionales:</strong> concepto, cargó, autorizó y operación. Con «Cargó» y «Autorizó» la página avisa cuando es la misma persona; con «Operación» detecta pagos duplicados.</li>
-                  </ul>
-                  <p>
-                    La página no calcula percepciones, retenciones ni alícuotas: si un pago es menor que la factura, es un pago parcial. Se
-                    perdonan diferencias de hasta 2 centavos.
-                  </p>
-                </div>
-              </details>
-
-              <p class="fuente-ejemplo">
-                <button type="button" class="boton-enlace" id="pagos-ejemplo-2">Probar solo con un extracto de ejemplo</button>
-                <span class="nota">Empresas, CUIT y usuarios inventados.</span>
-              </p>
-            </div>
-
-            <div class="ventana-estado"><p id="mensajes-pagos" class="mensajes" role="status" aria-live="polite"></p></div>
-          </section>
-
-          <section class="ventana" id="resultado-pagos" aria-labelledby="titulo-resultado-pagos">
-            <div class="ventana-barra">
-              <span class="ventana-icono ventana-paso" aria-hidden="true">2</span>
-              <h2 id="titulo-resultado-pagos" tabindex="-1">Resultado</h2>
-              <span class="ventana-meta num" id="meta-resultado-pagos"></span>
-              <div class="ventana-controles">
-                <button
-                  type="button"
-                  class="ventana-plegar"
-                  aria-expanded="true"
-                  aria-controls="interior-resultado-pagos"
-                  aria-label="Ver contenido de: Resultado"
-                >
-                  <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="ventana-interior" id="interior-resultado-pagos">
-              <div class="vacio-resultado" id="vacio-pagos">
-                <div class="silueta" aria-hidden="true">
-                  <div class="silueta-principal">
-                    <span class="rotulo">Falta pagar</span>
-                    <span class="silueta-cifra">—</span>
-                  </div>
-                  <div class="silueta-filas">
-                    <span class="silueta-fila"></span>
-                    <span class="silueta-fila"></span>
-                    <span class="silueta-fila"></span>
-                  </div>
-                </div>
-                <div class="vacio-texto">
-                  <p>El resultado aparece aquí. Cargue un extracto de pagos o vea el ejemplo.</p>
-                  <button type="button" class="boton boton-secundario" id="pagos-ejemplo-3">Ver un ejemplo de pagos</button>
-                </div>
-              </div>
-
-              <div class="resultado-resumen" id="resumen-pagos" hidden>
-                <div class="protagonista" id="pagos-principal"></div>
-                <section class="atencion" aria-labelledby="titulo-atencion-pagos">
-                  <h3 id="titulo-atencion-pagos">Requieren atención</h3>
-                  <div id="pagos-atencion"></div>
-                </section>
-              </div>
-            </div>
-
-            <div class="ventana-estado linea-menor"><span id="pagos-menor"></span></div>
-          </section>
-
-          <section class="ventana ventana-con-extracto" id="excepciones-pagos" aria-labelledby="titulo-excepciones-pagos">
-            <div class="ventana-barra">
-              <svg class="icono ventana-icono" aria-hidden="true" focusable="false"><use href="#i-bandeja" /></svg>
-              <h2 id="titulo-excepciones-pagos" tabindex="-1">Excepciones</h2>
-              <span class="ventana-meta num" id="meta-excepciones-pagos"></span>
-              <div class="ventana-controles">
-                <button
-                  type="button"
-                  class="ventana-plegar"
-                  aria-expanded="true"
-                  aria-controls="interior-excepciones-pagos"
-                  aria-label="Ver contenido de: Excepciones"
-                >
-                  <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="ventana-interior" id="interior-excepciones-pagos">
-              <p class="atencion-nada" id="sin-excepciones" hidden>
-                <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-check" /></svg>
-                <span>Ningún pago quedó sin resolver: no hay nada para revisar.</span>
-              </p>
-              <div class="detalles-registro">
-                <section class="detalle-bloque" id="exc-sin-factura" data-tono="diferencia" aria-labelledby="titulo-exc-sin-factura" hidden>
-                  <h3 id="titulo-exc-sin-factura" tabindex="-1">Pagos sin factura</h3>
-                  <p class="nota">El proveedor no tiene ninguna factura abierta en la planilla. Puede faltar cargar la factura o ser un pago que no corresponde.</p>
-                  <ul id="lista-exc-sin-factura"></ul>
-                </section>
-                <section class="detalle-bloque" id="exc-revisar" data-tono="revisar" aria-labelledby="titulo-exc-revisar" hidden>
-                  <h3 id="titulo-exc-revisar" tabindex="-1">Pagos para revisar</h3>
-                  <p class="nota">No se puede saber a qué factura van. La página no elige: muestra las facturas que podrían ser.</p>
-                  <ul id="lista-exc-revisar"></ul>
-                </section>
-                <section class="detalle-bloque" id="exc-duplicados" data-tono="revisar" aria-labelledby="titulo-exc-duplicados" hidden>
-                  <h3 id="titulo-exc-duplicados" tabindex="-1">Pagos duplicados</h3>
-                  <p class="nota">Es el mismo pago dos veces. No se cuenta dos veces ni resta saldo a ninguna factura.</p>
-                  <ul id="lista-exc-duplicados"></ul>
-                </section>
-                <section class="detalle-bloque" id="exc-usuario" data-tono="revisar" aria-labelledby="titulo-exc-usuario" hidden>
-                  <h3 id="titulo-exc-usuario" tabindex="-1">Cargado y autorizado por la misma persona</h3>
-                  <p class="nota">Control interno: conviene que otra persona autorice el pago. No cambia con qué factura se emparejó.</p>
-                  <ul id="lista-exc-usuario"></ul>
-                </section>
-                <section class="detalle-bloque" id="exc-cuit" data-tono="diferencia" aria-labelledby="titulo-exc-cuit" hidden>
-                  <h3 id="titulo-exc-cuit" tabindex="-1">Pagos con CUIT inválido</h3>
-                  <p class="nota">El dígito verificador no cierra, así que el CUIT no se usó para cruzar. Conviene corregirlo en el extracto.</p>
-                  <ul id="lista-exc-cuit"></ul>
-                </section>
-                <section class="detalle-bloque" id="exc-operacion" data-tono="revisar" aria-labelledby="titulo-exc-operacion" hidden>
-                  <h3 id="titulo-exc-operacion" tabindex="-1">Número de operación repetido</h3>
-                  <p class="nota">El banco repitió el número, pero con otro CUIT u otro importe: se cuentan como pagos distintos. Conviene mirar el extracto.</p>
-                  <ul id="lista-exc-operacion"></ul>
-                </section>
-                <section class="detalle-bloque" id="exc-ilegibles" data-tono="neutro" aria-labelledby="titulo-exc-ilegibles" hidden>
-                  <h3 id="titulo-exc-ilegibles" tabindex="-1">Líneas del extracto que no se leyeron</h3>
-                  <p class="nota">Se ignoraron, con su motivo. No frenan al resto.</p>
-                  <ul id="lista-exc-ilegibles"></ul>
-                </section>
-                <section class="detalle-bloque" id="exc-omitidas" data-tono="neutro" aria-labelledby="titulo-exc-omitidas" hidden>
-                  <h3 id="titulo-exc-omitidas" tabindex="-1">Facturas de la planilla que no se concilian</h3>
-                  <p class="nota">No entran al cruce, por el motivo que se indica.</p>
-                  <ul id="lista-exc-omitidas"></ul>
-                </section>
-              </div>
-            </div>
-          </section>
-
-          <section class="ventana ventana-pagos ventana-con-extracto" id="facturas-pagos" aria-labelledby="titulo-facturas-pagos">
-            <div class="ventana-cabeza">
-              <div class="ventana-barra">
-                <svg class="icono ventana-icono" aria-hidden="true" focusable="false"><use href="#i-planilla" /></svg>
-                <h2 id="titulo-facturas-pagos" tabindex="-1">Facturas y su estado de pago</h2>
-                <span class="ventana-meta num" id="meta-facturas-pagos"></span>
-                <div class="ventana-controles">
-                  <button
-                    type="button"
-                    class="ventana-plegar"
-                    aria-expanded="true"
-                    aria-controls="barra-facturas-pagos interior-facturas-pagos"
-                    aria-label="Ver contenido de: Facturas y su estado de pago"
-                  >
-                    <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                  </button>
-                </div>
-              </div>
-              <div class="ventana-herramientas barra-pagos" id="barra-facturas-pagos">
-                <fieldset class="filtros filtros-de-tres" id="filtros-facturas-pagos">
-                  <legend>Mostrar en la lista</legend>
-                  <span class="filtro-opcion">
-                    <input type="radio" name="filtro-facturas-pagos" id="filtro-fp-todas" value="todas" checked />
-                    <label for="filtro-fp-todas">Todas <span class="conteo" id="conteo-fp-todas"></span></label>
-                  </span>
-                  <span class="filtro-opcion">
-                    <input type="radio" name="filtro-facturas-pagos" id="filtro-fp-falta" value="falta" />
-                    <label for="filtro-fp-falta">Falta pagar <span class="conteo" id="conteo-fp-falta"></span></label>
-                  </span>
-                  <span class="filtro-opcion">
-                    <input type="radio" name="filtro-facturas-pagos" id="filtro-fp-pagadas" value="pagadas" />
-                    <label for="filtro-fp-pagadas">Pagadas <span class="conteo" id="conteo-fp-pagadas"></span></label>
-                  </span>
-                </fieldset>
-                <button type="button" class="boton boton-secundario boton-exportar" id="exportar-facturas-pagos">
-                  <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-csv" /></svg>
-                  Exportar CSV
-                </button>
-              </div>
-            </div>
-
-            <div class="ventana-interior" id="interior-facturas-pagos">
-              <div class="tabla-envoltorio" id="envoltorio-facturas-pagos">
-                <table class="tabla-pagos tabla-facturas-pagos" id="tabla-facturas-pagos">
-                  <caption class="solo-lectores">Facturas de la planilla con su estado de pago: pagada, pago parcial con su saldo o impaga con los días desde la emisión.</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" class="p-estado">Estado</th>
-                      <th scope="col" class="p-factura">Factura</th>
-                      <th scope="col" class="p-fecha">Fecha</th>
-                      <th scope="col" class="p-importe">Importe</th>
-                      <th scope="col" class="p-importe">Pagado</th>
-                      <th scope="col" class="p-importe">Saldo</th>
-                      <th scope="col" class="p-dias">Días</th>
-                    </tr>
-                  </thead>
-                  <tbody id="cuerpo-facturas-pagos"></tbody>
-                </table>
-              </div>
-              <div class="mas-filas" id="mas-facturas-pagos-caja" hidden>
-                <button type="button" class="boton boton-secundario" id="mas-facturas-pagos"></button>
-              </div>
-            </div>
-          </section>
-
-          <section class="ventana ventana-pagos ventana-con-extracto" id="lista-pagos" aria-labelledby="titulo-lista-pagos">
-            <div class="ventana-cabeza">
-              <div class="ventana-barra">
-                <svg class="icono ventana-icono" aria-hidden="true" focusable="false"><use href="#i-pago" /></svg>
-                <h2 id="titulo-lista-pagos" tabindex="-1">Pagos y con qué factura se emparejaron</h2>
-                <span class="ventana-meta num" id="meta-lista-pagos"></span>
-                <div class="ventana-controles">
-                  <button
-                    type="button"
-                    class="ventana-plegar"
-                    aria-expanded="true"
-                    aria-controls="barra-lista-pagos interior-lista-pagos"
-                    aria-label="Ver contenido de: Pagos y con qué factura se emparejaron"
-                  >
-                    <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                  </button>
-                </div>
-              </div>
-              <div class="ventana-herramientas barra-pagos" id="barra-lista-pagos">
-                <fieldset class="filtros filtros-de-tres" id="filtros-lista-pagos">
-                  <legend>Mostrar en la lista</legend>
-                  <span class="filtro-opcion">
-                    <input type="radio" name="filtro-lista-pagos" id="filtro-lp-todos" value="todos" checked />
-                    <label for="filtro-lp-todos">Todos <span class="conteo" id="conteo-lp-todos"></span></label>
-                  </span>
-                  <span class="filtro-opcion">
-                    <input type="radio" name="filtro-lista-pagos" id="filtro-lp-emparejados" value="emparejados" />
-                    <label for="filtro-lp-emparejados">Emparejados <span class="conteo" id="conteo-lp-emparejados"></span></label>
-                  </span>
-                  <span class="filtro-opcion">
-                    <input type="radio" name="filtro-lista-pagos" id="filtro-lp-excepciones" value="excepciones" />
-                    <label for="filtro-lp-excepciones">Con excepción <span class="conteo" id="conteo-lp-excepciones"></span></label>
-                  </span>
-                </fieldset>
-                <button type="button" class="boton boton-secundario boton-exportar" id="exportar-lista-pagos">
-                  <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-csv" /></svg>
-                  Exportar CSV
-                </button>
-              </div>
-            </div>
-
-            <div class="ventana-interior" id="interior-lista-pagos">
-              <div class="tabla-envoltorio" id="envoltorio-lista-pagos">
-                <table class="tabla-pagos tabla-lista-pagos" id="tabla-lista-pagos">
-                  <caption class="solo-lectores">Pagos del extracto con su resultado, la factura a la que se aplicaron y el motivo.</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" class="p-linea">Línea</th>
-                      <th scope="col" class="p-estado">Resultado</th>
-                      <th scope="col" class="p-pago">Pago</th>
-                      <th scope="col" class="p-importe">Importe</th>
-                      <th scope="col" class="p-motivo">Con qué factura y por qué</th>
-                    </tr>
-                  </thead>
-                  <tbody id="cuerpo-lista-pagos"></tbody>
-                </table>
-              </div>
-              <div class="mas-filas" id="mas-lista-pagos-caja" hidden>
-                <button type="button" class="boton boton-secundario" id="mas-lista-pagos"></button>
-              </div>
-            </div>
-          </section>
-        </div>
-      </main>
-
-      <footer class="pie">
-        <div class="pie-interior">
-          <p class="pie-texto">
-            Proyecto de demostración de Matías Ariel Ormeño: Matías definió el problema y las reglas, y prueba y aprueba
-            cada paso; el código lo escribe una IA (Claude) bajo esa dirección. No usa código, datos ni documentos de
-            terceros. No consulta a ARCA ni usa servicios externos.
+          </details>
+          <!-- "Código fuente": se oculta y recibe su dirección desde src/main.ts (URL_REPOSITORIO_PUBLICO y REPOSITORIO_PUBLICO, decisión D5). -->
+          <a class="lateral-item" id="enlace-codigo" rel="noopener" hidden>
+            <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-codigo" /></svg>
+            <span class="lateral-texto">Código fuente</span>
+          </a>
+          <a class="lateral-item" href="https://matiasormeno.com.ar/" rel="noopener">
+            <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-flecha-izq" /></svg>
+            <span class="lateral-texto">Volver al portafolio</span>
+          </a>
+          <p class="lateral-autoria">
+            Proyecto de demostración de Matías Ariel Ormeño, con datos ficticios. No usa código, datos ni documentos de terceros ni consulta a ARCA.
           </p>
-          <ul class="pie-enlaces">
-            <!-- "Código fuente": se oculta y recibe su dirección desde src/main.ts (URL_REPOSITORIO_PUBLICO y REPOSITORIO_PUBLICO, decisión D5). -->
-            <li hidden><a id="enlace-codigo" rel="noopener">Código fuente</a></li>
-            <li><a href="https://matiasormeno.com.ar/casos/automatizacion-facturas/" rel="noopener">Caso de estudio</a></li>
-            <li><a href="https://matiasormeno.com.ar/" rel="noopener">Volver al portafolio</a></li>
-          </ul>
         </div>
-      </footer>
+      </nav>
+
+      <div class="marco-contenido">
+        <!-- Avisos: uno por pantalla como máximo (14.4.7). Las regiones role="status" existen siempre, vacías, para que los lectores anuncien lo que se escriba después. -->
+        <p class="aviso-global" id="aviso-global" role="status" aria-live="polite"></p>
+        <p class="aviso-efimero" id="aviso-efimero" role="status" aria-live="polite"></p>
+
+        <main id="contenido">
+          <div class="panel" id="panel-facturas">
+            <!-- ============================================================ FA-01 Carga -->
+            <!-- vista: carga -->
+            <section class="lamina" id="lamina-carga" data-vista="carga" hidden>
+              <p class="renglon-lamina">FA-01 · Carga</p>
+              <div class="lamina-cabeza">
+                <h1 id="titulo-carga" tabindex="-1">Carga del lote</h1>
+              </div>
+              <p class="que-hace-linea">Lee el QR de las facturas y las cruza con su sistema: qué falta cargar, qué está mal y qué está duplicado.</p>
+              <!-- Dos columnas desde 45 rem de ancho de la propia lámina (14.10.2): a la izquierda la lectora y el fichero; a la derecha las dos fichas de carga, «Ver el cruce» y la frase de privacidad. -->
+              <div class="carga-marco">
+              <div class="carga-cuerpo">
+              <div class="carga-izq">
+              <section class="lectora" id="lectora" aria-labelledby="lectora-titulo">
+                <h2 class="lectora-rotulo" id="lectora-titulo">Lectura del QR</h2>
+                <div class="lectora-plano" aria-hidden="true">
+                  <!-- El plano de una factura, decorativo: las siete marcas son las de la lista de al lado. No lleva ningún dato (los datos son los de la lista). -->
+                  <svg class="plano" viewBox="0 0 300 424" focusable="false">
+                    <defs>
+                      <pattern id="plano-modulos" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="4" height="4" /><rect x="4" y="4" width="4" height="4" /></pattern>
+                    </defs>
+                    <rect class="pf-l" x="6" y="6" width="288" height="412" />
+                    <line class="pf-l" x1="6" y1="84" x2="294" y2="84" />
+                    <line class="pf-l" x1="150" y1="50" x2="150" y2="84" />
+                    <rect class="pf-l pf-caja" x="130" y="6" width="40" height="44" />
+                    <rect class="pf-barra" x="20" y="20" width="96" height="9" />
+                    <rect class="pf-barra" x="20" y="36" width="70" height="6" />
+                    <rect class="pf-barra" x="20" y="48" width="84" height="6" />
+                    <rect class="pf-l" x="20" y="62" width="88" height="14" />
+                    <rect class="pf-barra" x="198" y="18" width="36" height="8" />
+                    <rect class="pf-barra" x="198" y="38" width="80" height="8" />
+                    <rect class="pf-barra" x="198" y="58" width="60" height="8" />
+                    <rect class="pf-barra" x="20" y="100" width="260" height="14" />
+                    <rect class="pf-barra pf-suave" x="20" y="124" width="260" height="10" />
+                    <rect class="pf-barra pf-suave" x="20" y="144" width="260" height="10" />
+                    <rect class="pf-barra pf-suave" x="20" y="164" width="260" height="10" />
+                    <rect class="pf-barra pf-suave" x="20" y="184" width="260" height="10" />
+                    <rect class="pf-barra pf-suave" x="20" y="204" width="260" height="10" />
+                    <rect class="pf-barra pf-suave" x="20" y="224" width="260" height="10" />
+                    <rect class="pf-barra pf-suave" x="20" y="244" width="260" height="10" />
+                    <line class="pf-l" x1="20" y1="276" x2="280" y2="276" />
+                    <rect class="pf-l" x="176" y="288" width="104" height="30" />
+                    <rect class="pf-barra" x="188" y="299" width="80" height="8" />
+                    <rect class="pf-l" x="20" y="334" width="76" height="76" />
+                    <rect class="pf-modulos" x="26" y="340" width="64" height="64" fill="url(#plano-modulos)" />
+                    <path class="pf-enfoque" d="M12 340V326H26M90 326H104V340M104 404V418H90M26 418H12V404" />
+                    <rect class="pf-barra" x="124" y="352" width="156" height="8" />
+                    <rect class="pf-barra" x="124" y="368" width="120" height="8" />
+                    <rect class="pf-barra" x="124" y="388" width="156" height="9" />
+                    <g class="pf-globo"><circle cx="150" cy="64" r="9" /><text x="150" y="67.4">1</text></g>
+                    <g class="pf-globo"><circle cx="182" cy="22" r="8.5" /><text x="182" y="25.4">2</text></g>
+                    <g class="pf-globo"><circle cx="182" cy="42" r="8.5" /><text x="182" y="45.4">3</text></g>
+                    <g class="pf-globo"><circle cx="182" cy="62" r="8.5" /><text x="182" y="65.4">4</text></g>
+                    <g class="pf-globo"><circle cx="124" cy="69" r="9" /><text x="124" y="72.4">5</text></g>
+                    <g class="pf-globo"><circle cx="166" cy="303" r="9" /><text x="166" y="306.4">6</text></g>
+                    <g class="pf-globo"><circle cx="112" cy="392" r="9" /><text x="112" y="395.4">7</text></g>
+                  </svg>
+                </div>
+                <dl class="lectora-datos" id="lectora-datos">
+                  <div class="lectora-dato" data-campo="tipo"><dt>Tipo</dt><dd>—</dd></div>
+                  <div class="lectora-dato" data-campo="ptoVta"><dt>Punto de venta</dt><dd>—</dd></div>
+                  <div class="lectora-dato" data-campo="nroCmp"><dt>Número</dt><dd>—</dd></div>
+                  <div class="lectora-dato" data-campo="fecha"><dt>Fecha</dt><dd>—</dd></div>
+                  <div class="lectora-dato" data-campo="cuit"><dt>CUIT del emisor</dt><dd>—</dd></div>
+                  <div class="lectora-dato" data-campo="importe"><dt>Importe</dt><dd>—</dd></div>
+                  <div class="lectora-dato" data-campo="codAut"><dt>CAE</dt><dd>—</dd></div>
+                </dl>
+                <p class="lectora-direccion" id="lectora-direccion"></p>
+                <p class="lectora-estado placa" id="lectora-estado" data-tono="neutro">Cargue facturas para ver qué lee del QR</p>
+              </section>
+              <p class="arranque">
+                <button type="button" class="boton boton-grande" id="ejemplo-completo">Ver un ejemplo completo</button>
+                <span class="nota">Muestra el resultado de la conciliación.</span>
+              </p>
+              <ul class="fichero" id="fichero" aria-label="Facturas leídas" hidden></ul>
+              </div>
+
+              <div class="carga-der">
+              <div class="fuentes">
+                <section class="ventana" id="fuente-comprobantes" aria-labelledby="titulo-cargar">
+                  <div class="ventana-barra">
+                    <span class="indice" aria-hidden="true">01</span>
+                    <h2 id="titulo-cargar" tabindex="-1">Facturas recibidas</h2>
+                    <span class="ventana-meta num" id="meta-comprobantes"></span>
+                  </div>
+
+                  <div class="ventana-interior" id="interior-comprobantes">
+                    <div class="zona" id="zona" data-estado="vacia">
+                      <input id="archivos" class="zona-input" type="file" multiple accept="application/pdf,image/*" />
+                      <label for="archivos" class="zona-etiqueta">
+                        <svg class="icono zona-icono zona-icono-subir" aria-hidden="true" focusable="false"><use href="#i-subir" /></svg>
+                        <svg class="icono zona-icono zona-icono-ok" aria-hidden="true" focusable="false"><use href="#i-check" /></svg>
+                        <span class="zona-texto">
+                          <span class="zona-titulo" id="estado-zona">Arrastre PDF o imágenes aquí o elíjalos</span>
+                          <span class="zona-ayuda">Con el QR de ARCA. Hasta 15 MB por archivo.</span>
+                        </span>
+                        <progress class="zona-progreso" id="progreso" max="100" value="0" aria-label="Avance de la lectura"></progress>
+                        <span class="zona-accion">Agregar más</span>
+                      </label>
+                    </div>
+
+                    <details class="desplegable">
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        Pegar direcciones del QR
+                      </summary>
+                      <form class="url" id="form-url" novalidate>
+                        <label for="url-qr">Una dirección por línea</label>
+                        <textarea id="url-qr" rows="3" spellcheck="false" autocomplete="off" placeholder="https://www.afip.gob.ar/fe/qr/?p=..."></textarea>
+                        <button type="submit" class="boton boton-secundario">Agregar direcciones</button>
+                      </form>
+                    </details>
+
+                    <p class="fuente-ejemplo">
+                      <button type="button" class="boton-enlace" id="ejemplos">Probar solo con facturas de ejemplo</button>
+                      <span class="nota">Empresas y CUIT inventados.</span>
+                    </p>
+                    <p class="fuente-ejemplo" id="facturas-pdf">
+                      <a class="boton-enlace" id="descargar-pdf" href="ejemplos/factura-ejemplo-a-1245.pdf" download>Descargar una factura de ejemplo (PDF ficticio)</a>
+                      <span class="nota">
+                        Sirve para probar la lectura del QR sin una factura real. Hay dos más:
+                        <a href="ejemplos/factura-ejemplo-b-77.pdf" download>factura B</a> y
+                        <a href="ejemplos/factura-ejemplo-a-usd-1251.pdf" download>factura en dólares</a>.
+                      </span>
+                    </p>
+                  </div>
+
+                  <div class="ventana-estado"><p id="mensajes" class="mensajes" role="status" aria-live="polite"></p></div>
+                </section>
+
+                <section class="ventana" id="fuente-registro" aria-labelledby="titulo-concilia">
+                  <div class="ventana-barra">
+                    <span class="indice" aria-hidden="true">02</span>
+                    <h2 id="titulo-concilia" tabindex="-1">Lo ya cargado en su sistema</h2>
+                    <span class="ventana-meta num" id="meta-registro">Opcional</span>
+                  </div>
+
+                  <div class="ventana-interior" id="interior-registro">
+                    <p class="fuente-explicacion">
+                      Suba el CSV que exporta su sistema de gestión y la planilla indicará qué comprobantes hay por cargar, cuáles
+                      ya están y cuáles están mal cargados.
+                    </p>
+
+                    <div class="zona-fila">
+                      <div class="zona zona-registro" id="zona-registro" data-estado="vacia">
+                        <input id="archivo-registro" class="zona-input" type="file" accept=".csv,text/csv,text/plain" />
+                        <label for="archivo-registro" class="zona-etiqueta">
+                          <svg class="icono zona-icono zona-icono-subir" aria-hidden="true" focusable="false"><use href="#i-subir" /></svg>
+                          <svg class="icono zona-icono zona-icono-ok" aria-hidden="true" focusable="false"><use href="#i-check" /></svg>
+                          <span class="zona-texto">
+                            <span class="zona-titulo" id="estado-zona-registro">Arrastre el CSV aquí o elíjalo</span>
+                            <span class="zona-ayuda">Hasta 2 MB y 20.000 líneas.</span>
+                          </span>
+                          <span class="zona-accion">Cambiar</span>
+                        </label>
+                      </div>
+                      <button type="button" class="boton-texto" id="quitar-registro" hidden>Quitar registro</button>
+                    </div>
+
+                    <div class="papel-continuo objeto" id="papel-continuo" hidden>
+                      <p class="papel-continuo-titulo" id="papel-continuo-titulo">Primeras líneas del registro</p>
+                      <ol class="papel-continuo-lista" id="papel-continuo-lista" aria-labelledby="papel-continuo-titulo"></ol>
+                      <p class="papel-continuo-resto" id="papel-continuo-resto"></p>
+                    </div>
+
+                    <details class="desplegable" id="detalle-formato">
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Qué formato debe tener el archivo?
+                      </summary>
+                      <div class="desplegable-cuerpo">
+                        <p>
+                          CSV o archivo de texto con separador punto y coma, coma o tabulador, con una primera línea de
+                          encabezados. Las columnas se reconocen por su nombre, sin importar mayúsculas, tildes ni orden:
+                        </p>
+                        <ul>
+                          <li><strong>CUIT:</strong> cuit, cuit emisor, cuit proveedor (con o sin guiones).</li>
+                          <li><strong>Tipo:</strong> tipo, tipo comprobante. Código de ARCA (1, 6…) o nombre (Factura A).</li>
+                          <li><strong>Punto de venta:</strong> punto de venta, pto vta, pv.</li>
+                          <li><strong>Número:</strong> numero, nro, numero comprobante.</li>
+                          <li><strong>Importe:</strong> importe, total. Acepta 1.234,56 y 1,234.56. En las notas de crédito se ignora el signo.</li>
+                        </ul>
+                        <p>
+                          <strong>Codificación:</strong> UTF-8 (con o sin marca de orden de bytes), UTF-16 con marca de orden de
+                          bytes y Windows-1252. El «Texto Unicode (*.txt)» que guarda Excel (UTF-16 con tabuladores) también sirve.
+                        </p>
+                        <p>
+                          El CSV que exporta esta misma página también se acepta. Un comprobante se identifica por CUIT emisor,
+                          tipo, punto de venta y número, y el importe debe coincidir al centavo.
+                        </p>
+                      </div>
+                    </details>
+
+                    <p class="fuente-ejemplo">
+                      <button type="button" class="boton-enlace" id="registro-ejemplo">Probar solo con un registro de ejemplo</button>
+                    </p>
+                  </div>
+
+                  <div class="ventana-estado"><p id="mensajes-registro" class="mensajes" role="status" aria-live="polite"></p></div>
+                </section>
+              </div>
+
+              <p class="carga-cruce">
+                <button type="button" class="boton boton-grande" id="ver-cruce" disabled aria-describedby="ver-cruce-motivo">Ver el cruce <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-flecha-der" /></svg></button>
+                <span class="nota" id="ver-cruce-motivo">Cargue al menos una factura</span>
+              </p>
+              <p class="privacidad" role="note">
+                <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-candado" /></svg>
+                <span>Sus archivos no salen de este navegador: no se envían a ningún servidor.</span>
+              </p>
+              </div>
+              </div>
+              </div>
+              <p class="bajada-nota nota">
+                Demo propia, escrita desde cero con datos ficticios, sobre el mismo tipo de problema que su autor resolvió en el trabajo: conciliar lo cargado contra los comprobantes.
+                <a href="https://matiasormeno.com.ar/casos/automatizacion-facturas/" rel="noopener">Ver el caso de estudio<svg class="icono" aria-hidden="true" focusable="false"><use href="#i-flecha-der" /></svg></a>
+              </p>
+            </section>
+
+            <!-- ============================================================ FA-02 Cruce -->
+            <!-- vista: cruce -->
+            <section class="lamina" id="lamina-cruce" data-vista="cruce" hidden>
+              <p class="renglon-lamina">FA-02 · Cruce</p>
+              <div class="lamina-cabeza">
+                <h1 id="titulo-cruce" tabindex="-1">Cruce del lote</h1>
+                <div class="lamina-acciones">
+                  <button type="button" class="boton boton-secundario" id="exportar-cruce">
+                    <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-csv" /></svg>
+                    Exportar CSV
+                  </button>
+                  <a class="boton boton-secundario" href="#/carga">Cargar otro lote</a>
+                </div>
+              </div>
+              <p class="que-hace-linea"><span class="texto-completo">Lee el QR de las facturas y las cruza con su sistema: qué falta cargar, qué está mal y qué está duplicado.</span><span class="texto-corto">Lee el QR de cada factura y la cruza con su sistema.</span></p>
+              <p class="cruce-meta nota" id="cruce-meta" hidden></p>
+
+              <!-- Sin datos: el vacío con dos acciones (14.6.5). Con datos, la regla. -->
+              <div class="vacio-resultado vacio-pieza" id="vacio-resultado">
+                <h2 class="vacio-titulo">Todavía no hay facturas para cruzar</h2>
+                <p id="vacio">Cargue las facturas y, si quiere ver qué falta en su sistema, el registro (un CSV). O pruebe con un ejemplo.</p>
+                <p class="vacio-acciones">
+                  <a class="boton" href="#/carga">Ir a Carga</a>
+                  <button type="button" class="boton boton-secundario" id="ejemplo-completo-2">Ver un ejemplo completo</button>
+                </p>
+              </div>
+
+              <div class="cruce-con-datos" id="cruce-con-datos" hidden>
+                <!-- Salto de teclado: la regla, su leyenda y el riel suman muchas paradas de Tab antes de la acción del día. Es un botón y no un ancla porque la dirección (`#/cruce`) es la ruta. Solo se ve al recibir el foco. -->
+                <button type="button" class="saltar saltar-local" id="saltar-llamada" hidden>Ir a la acción del día</button>
+                <!-- La regla de conciliación (14.6). Se dibuja en src/vista-regla.ts; en el cuadro cero la caja está vacía y no dice nada. -->
+                <figure class="regla" id="regla" data-estado="cuadro-cero" data-escena="base" aria-labelledby="regla-titulo">
+                  <h2 class="solo-lectores" id="regla-titulo" tabindex="-1">Resultado del cruce</h2>
+                  <p class="regla-cota" id="regla-cota" aria-hidden="true"></p>
+                  <div class="regla-caja" id="regla-caja">
+                    <div class="mordaza" id="mordaza" aria-hidden="true">
+                      <span class="mordaza-rotulo" id="mordaza-rotulo"></span>
+                      <span class="odometro" id="odometro"></span>
+                    </div>
+                    <div class="regla-zona" id="regla-zona"></div>
+                    <div class="regla-tapa" id="regla-tapa" aria-hidden="true"></div>
+                    <div class="regla-canto" aria-hidden="true"></div>
+                    <div class="regla-cursor" aria-hidden="true"></div>
+                    <p class="sello-goma" id="sello-goma" aria-hidden="true" hidden>Conciliado<span class="sello-bajada">todas cierran con el sistema</span></p>
+                  </div>
+                  <div class="regla-escala" id="regla-escala" aria-hidden="true"></div>
+                  <!-- Estados sin cruce (sin registro o sin facturas): una placa lisa con lo que falta. -->
+                  <div class="regla-vacio vacio-pieza" id="regla-vacio" hidden>
+                    <p class="vacio-titulo" id="regla-vacio-titulo"></p>
+                    <p id="regla-vacio-texto"></p>
+                    <p class="vacio-acciones" id="regla-vacio-acciones"></p>
+                  </div>
+                  <section class="regla-leyenda" id="regla-leyenda" aria-labelledby="leyenda-titulo">
+                    <h3 class="leyenda-titulo" id="leyenda-titulo">Por qué no cierran</h3>
+                    <ul class="leyenda-lista" id="leyenda-lista"></ul>
+                  </section>
+                  <div class="riel" id="riel" data-modo-talones="riel"></div>
+                  <figcaption class="solo-lectores" id="regla-conclusion"></figcaption>
+                </figure>
+
+                <!-- Llamada ① «Acción del día» (14.7). Ni «preparar la carga» ni «alta»: copiar y completar datos para volver a cruzar (14.7.4). -->
+                <section class="llamada" id="llamada" aria-label="Acción del día" hidden>
+                  <p class="llamada-paso">
+                    <span class="globo" id="llamada-globo" aria-hidden="true">1</span>
+                    <strong>Acción del día</strong>
+                    <span id="llamada-descripcion"></span>
+                  </p>
+                  <button type="button" class="boton boton-pleno" id="llamada-boton"></button>
+                  <p class="llamada-siguientes nota" id="llamada-siguientes" hidden></p>
+                  <p class="llamada-nota nota" id="llamada-nota" hidden>
+                    <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-informacion" /></svg>
+                    <span id="llamada-nota-texto"></span>
+                  </p>
+                  <p class="llamada-enlace nota" id="llamada-enlace" hidden><a href="#/planilla?ver=faltan" id="llamada-enlace-a">Ver en la planilla las facturas por cargar</a></p>
+                </section>
+                <p class="llamada-nada" id="llamada-nada" hidden>
+                  <span id="llamada-nada-texto">Nada pendiente. Puede exportar la planilla.</span>
+                  <a class="boton boton-secundario" id="llamada-nada-sistema" href="#/cruce?ver=sistema" hidden>Ver esas líneas</a>
+                  <a class="boton boton-secundario" href="#/planilla">Ir a la planilla</a>
+                </p>
+
+                <!-- La alternativa en texto de la regla (14.6.6). Va después de la llamada y no debajo de los talones: en el celular, con la regla, la leyenda, el riel y la llamada, ya no queda lugar
+                     para una línea más por encima de la barra inferior (14.4.4); plegada, queda junto a la antigüedad. -->
+                <details class="ver-tabla" id="ver-tabla">
+                  <summary>Ver los datos en una tabla</summary>
+                  <table id="tabla-regla">
+                    <caption>Facturas del lote por resultado</caption>
+                    <thead><tr><th scope="col">Resultado</th><th scope="col">Facturas</th><th scope="col">Pesos</th><th scope="col">Dólares</th></tr></thead>
+                    <tbody id="cuerpo-regla"></tbody>
+                  </table>
+                </details>
+
+                <!-- Antigüedad, plegada bajo la regla (14.6.8): después de la llamada y antes de la mesa. -->
+                <details class="antiguedad-plegada" id="antiguedad-plegada">
+                  <summary id="antiguedad-resumen"><span id="antiguedad-lectura">Antigüedad</span></summary>
+                  <div class="antiguedad-cuerpo" id="barra-antiguedad">
+                    <div class="antiguedad-campos">
+                      <div class="campo-barra">
+                        <label for="fecha-referencia">Fecha de referencia</label>
+                        <input type="date" id="fecha-referencia" aria-describedby="referencia-antiguedad nota-dias" />
+                      </div>
+                      <div class="campo-barra campo-barra-dias">
+                        <label for="umbral-antiguedad">Marcar desde (días)</label>
+                        <input type="number" id="umbral-antiguedad" min="1" max="3650" step="1" inputmode="numeric" aria-describedby="nota-dias" />
+                      </div>
+                    </div>
+                    <p class="nota" id="referencia-antiguedad"></p>
+                    <p class="nota" id="nota-dias">Cuenta los días corridos desde la fecha de emisión hasta la fecha de referencia; no tiene en cuenta plazos fiscales.</p>
+                    <p class="nota"><span class="antiguedad-activo" id="antiguedad-activo"></span></p>
+                  </div>
+                </details>
+
+                <!-- La mesa de cruce (14.10.3): lo que falta resolver; las que cierran se pliegan en un renglón. -->
+                <section class="ventana mesa" id="mesa-cruce" aria-labelledby="titulo-mesa">
+                  <div class="ventana-barra">
+                    <span class="indice" aria-hidden="true">01</span>
+                    <h2 id="titulo-mesa" tabindex="-1">Mesa de cruce</h2>
+                    <span class="ventana-meta num" id="meta-mesa"></span>
+                  </div>
+                  <div class="ventana-herramientas barra-mesa" id="barra-mesa">
+                    <fieldset class="filtros" id="filtros-cruce">
+                      <legend>Mostrar en la mesa</legend>
+                      <span class="filtro-opcion"><input type="radio" name="filtro-cruce" id="filtro-cruce-todas" value="todas" checked /><label for="filtro-cruce-todas">Todas <span class="conteo" id="conteo-cruce-todas"></span></label></span>
+                      <span class="filtro-opcion"><input type="radio" name="filtro-cruce" id="filtro-cruce-abiertas" value="abiertas" /><label for="filtro-cruce-abiertas">No cierran <span class="conteo" id="conteo-cruce-abiertas"></span></label></span>
+                      <span class="filtro-opcion"><input type="radio" name="filtro-cruce" id="filtro-cruce-cierran" value="cierran" /><label for="filtro-cruce-cierran">Cierran <span class="conteo" id="conteo-cruce-cierran"></span></label></span>
+                      <span class="filtro-opcion"><input type="radio" name="filtro-cruce" id="filtro-cruce-falta" value="falta" /><label for="filtro-cruce-falta"><span class="muestra-trama" data-material="falta" aria-hidden="true"></span>Falta cargar <span class="conteo" id="conteo-cruce-falta"></span></label></span>
+                      <span class="filtro-opcion"><input type="radio" name="filtro-cruce" id="filtro-cruce-duplicada" value="duplicada" /><label for="filtro-cruce-duplicada"><span class="muestra-trama" data-material="duplicada" aria-hidden="true"></span>Duplicadas <span class="conteo" id="conteo-cruce-duplicada"></span></label></span>
+                      <span class="filtro-opcion"><input type="radio" name="filtro-cruce" id="filtro-cruce-mal" value="mal" /><label for="filtro-cruce-mal"><span class="muestra-trama" data-material="mal" aria-hidden="true"></span>Mal cargadas <span class="conteo" id="conteo-cruce-mal"></span></label></span>
+                      <span class="filtro-opcion"><input type="radio" name="filtro-cruce" id="filtro-cruce-revisar" value="revisar" /><label for="filtro-cruce-revisar"><span class="muestra-trama" data-material="revisar" aria-hidden="true"></span>Revisar <span class="conteo" id="conteo-cruce-revisar"></span></label></span>
+                      <span class="filtro-opcion"><input type="radio" name="filtro-cruce" id="filtro-cruce-sinqr" value="sinqr" /><label for="filtro-cruce-sinqr"><span class="muestra-trama" data-material="sinqr" aria-hidden="true"></span>Sin QR <span class="conteo" id="conteo-cruce-sinqr"></span></label></span>
+                      <span class="filtro-opcion filtro-aparte"><input type="radio" name="filtro-cruce" id="filtro-cruce-sistema" value="sistema" /><label for="filtro-cruce-sistema"><span class="muestra-trama" data-material="sistema" aria-hidden="true"></span>Solo en el sistema <span class="conteo" id="conteo-cruce-sistema"></span></label></span>
+                    </fieldset>
+                    <button type="button" class="boton boton-secundario boton-exportar" id="exportar-mesa">
+                      <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-csv" /></svg>
+                      Exportar CSV
+                    </button>
+                  </div>
+                  <div class="ventana-interior" id="interior-mesa">
+                    <div class="tabla-envoltorio" id="envoltorio-mesa">
+                      <table id="tabla-cruce" class="tabla-cruce">
+                        <caption class="solo-lectores">Facturas recibidas con su estado frente al registro del sistema.</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col" class="m-recibida">Recibida · lo que dice el QR</th>
+                            <th scope="col" class="m-estado">Estado</th>
+                            <th scope="col" class="m-diferencia">Diferencia</th>
+                            <th scope="col" class="m-sistema">Sistema · lo que dice el CSV</th>
+                          </tr>
+                        </thead>
+                        <tbody id="cuerpo-cruce"></tbody>
+                      </table>
+                    </div>
+                    <p class="mesa-plegadas" id="mesa-plegadas" hidden><span id="mesa-plegadas-texto"></span> <a href="#/cruce?ver=cierran" id="mesa-plegadas-enlace">Ver las filas</a></p>
+                    <p class="mesa-sistema" id="mesa-sistema" hidden><span id="mesa-sistema-texto"></span> <a href="#/cruce?ver=sistema">Ver</a></p>
+                    <div class="mas-filas" id="mas-cruce-caja" hidden>
+                      <button type="button" class="boton boton-secundario" id="mas-cruce"></button>
+                    </div>
+                    <div class="vacio-pieza" id="mesa-vacia" hidden>
+                      <p class="vacio-titulo" id="mesa-vacia-titulo"></p>
+                      <p><a class="boton boton-secundario" href="#/cruce">Ver todas</a></p>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Resumen en texto (14.10.3): conserva los bloques de hoy con sus id; es la alternativa en texto y el destino de «Ver detalle». -->
+                <details class="resumen-texto desplegable" id="resumen-texto">
+                  <summary>
+                    <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                    Resumen en texto
+                  </summary>
+                  <section class="desplegable-cuerpo" id="resultado" aria-labelledby="titulo-resultado">
+                    <h3 id="titulo-resultado" tabindex="-1">Resultado de la conciliación <span class="ventana-meta num" id="meta-resultado"></span></h3>
+                    <div class="resultado-resumen" id="resultado-resumen">
+                      <div class="protagonista" id="concilia-principal"></div>
+
+                      <section class="siguiente-paso" id="siguiente-paso" aria-labelledby="titulo-siguiente-paso">
+                        <h4 id="titulo-siguiente-paso">Siguiente paso</h4>
+                        <p>Suba lo ya cargado en su sistema para saber qué falta cargar.</p>
+                        <button type="button" class="boton boton-secundario" id="registro-ejemplo-2">Usar el registro de ejemplo</button>
+                      </section>
+
+                      <section class="atencion" id="concilia-resumen" aria-labelledby="titulo-atencion" hidden>
+                        <h4 id="titulo-atencion">Requieren atención</h4>
+                        <div id="concilia-atencion"></div>
+                      </section>
+                    </div>
+                    <p id="concilia-avisos" class="nota aviso-planilla"></p>
+                    <div class="detalles-registro">
+                      <section class="detalle-bloque" id="dos-veces" data-tono="revisar" aria-labelledby="titulo-dos-veces" hidden>
+                        <h4 id="titulo-dos-veces" tabindex="-1">Cargadas dos veces en el sistema</h4>
+                        <p class="nota">Es un error del sistema: no debería permitir cargar dos veces el mismo comprobante. Hay que dar de baja la copia que sobra.</p>
+                        <ul id="lista-dos-veces"></ul>
+                      </section>
+                      <section class="detalle-bloque" id="no-recibidas" data-tono="neutro" aria-labelledby="titulo-no-recibidas" hidden>
+                        <h4 id="titulo-no-recibidas" tabindex="-1">Cargadas en el sistema y no recibidas</h4>
+                        <p class="nota">Figuran en el registro, pero no hay ningún comprobante en la planilla con esa identificación.</p>
+                        <ul id="lista-no-recibidas"></ul>
+                      </section>
+                    </div>
+                    <p class="linea-menor"><span id="concilia-menor"></span> <span id="lectura-resumen"></span></p>
+                  </section>
+                </details>
+              </div>
+            </section>
+
+            <!-- ============================================================ FA-03 Planilla -->
+            <!-- vista: planilla -->
+            <section class="lamina" id="lamina-planilla" data-vista="planilla" hidden>
+              <p class="renglon-lamina">FA-03 · Planilla</p>
+              <div class="lamina-cabeza">
+                <h1 id="titulo-planilla-lamina" tabindex="-1">Planilla de comprobantes</h1>
+              </div>
+
+              <!-- Sin comprobantes: el vacío de la Planilla (G10). -->
+              <div class="vacio-pieza" id="planilla-vacia">
+                <h2 class="vacio-titulo">Todavía no hay comprobantes</h2>
+                <p>La planilla reúne las facturas leídas, con su estado, para corregirlas y exportarlas.</p>
+                <p class="vacio-acciones">
+                  <a class="boton" href="#/carga">Ir a Carga</a>
+                  <button type="button" class="boton boton-secundario" id="ejemplo-completo-3">Ver un ejemplo completo</button>
+                </p>
+              </div>
+
+              <section class="ventana ventana-planilla" id="planilla" aria-labelledby="titulo-planilla" hidden>
+                <div class="ventana-cabeza">
+                  <div class="ventana-barra">
+                    <span class="indice" aria-hidden="true">01</span>
+                    <h2 id="titulo-planilla" tabindex="-1">Comprobantes leídos</h2>
+                    <span class="ventana-meta num" id="meta-planilla"></span>
+                  </div>
+
+                  <!-- Regla mini (14.6.9): sin mordaza plena; cada tramo lleva a Cruce. -->
+                  <div class="regla-mini" id="regla-mini" hidden>
+                    <div class="regla-mini-caja" id="regla-mini-caja"></div>
+                    <p class="regla-mini-texto"><span id="regla-mini-texto"></span> <a href="#/cruce">Ver el cruce</a></p>
+                  </div>
+
+                  <div class="ventana-herramientas barra-planilla" id="barra-planilla">
+                    <fieldset class="filtros" id="filtros">
+                      <legend>Mostrar en la planilla</legend>
+                      <span class="filtro-opcion">
+                        <input type="radio" name="filtro" id="filtro-todas" value="todas" checked />
+                        <label for="filtro-todas">Todas <span class="conteo" id="conteo-todas"></span></label>
+                      </span>
+                      <span class="filtro-opcion">
+                        <input type="radio" name="filtro" id="filtro-faltan" value="faltan" />
+                        <label for="filtro-faltan">Falta cargar <span class="conteo" id="conteo-faltan"></span></label>
+                      </span>
+                      <span class="filtro-opcion">
+                        <input type="radio" name="filtro" id="filtro-duplicadas" value="duplicadas" />
+                        <label for="filtro-duplicadas">Duplicadas <span class="conteo" id="conteo-duplicadas"></span></label>
+                      </span>
+                      <span class="filtro-opcion">
+                        <input type="radio" name="filtro" id="filtro-diferencias" value="diferencias" />
+                        <label for="filtro-diferencias">Mal cargadas <span class="conteo" id="conteo-diferencias"></span></label>
+                      </span>
+                      <span class="filtro-opcion">
+                        <input type="radio" name="filtro" id="filtro-revisar" value="revisar" />
+                        <label for="filtro-revisar">Revisar <span class="conteo" id="conteo-revisar"></span></label>
+                      </span>
+                      <span class="filtro-opcion">
+                        <input type="radio" name="filtro" id="filtro-sinqr" value="sinqr" />
+                        <label for="filtro-sinqr">Sin QR <span class="conteo" id="conteo-sinqr"></span></label>
+                      </span>
+                    </fieldset>
+                    <div class="campo-barra campo-busqueda">
+                      <label for="busqueda-planilla">Buscar número, CUIT o importe</label>
+                      <svg class="icono campo-lupa" aria-hidden="true" focusable="false"><use href="#i-lupa" /></svg>
+                      <input type="search" id="busqueda-planilla" maxlength="60" autocomplete="off" spellcheck="false" />
+                    </div>
+                    <div class="campo-barra">
+                      <label for="orden-planilla">Orden</label>
+                      <select id="orden-planilla">
+                        <option value="numero">Orden de la planilla</option>
+                        <option value="antiguedad">Lo que falta cargar, de la más antigua a la más nueva</option>
+                        <option value="fecha">Fecha, de la más nueva a la más antigua</option>
+                        <option value="importe">Importe, de mayor a menor</option>
+                      </select>
+                    </div>
+                    <button type="button" class="boton boton-secundario boton-exportar" id="exportar">
+                      <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-csv" /></svg>
+                      Exportar CSV
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ventana-interior" id="interior-planilla">
+                  <!-- Control del comprobante: cuántos comprobantes tienen observaciones y un filtro para verlos. main.ts lo muestra y lo escribe. -->
+                  <div class="control-resumen" id="control-resumen" data-tono="neutro" hidden>
+                    <p class="control-texto">
+                      <span class="control-icono" id="control-icono"></span>
+                      <span><strong id="control-titular"></strong> <span class="control-detalle" id="control-detalle"></span></span>
+                    </p>
+                    <button type="button" class="boton boton-chico boton-secundario" id="control-filtrar" aria-pressed="false" aria-describedby="control-titular">
+                      Ver solo estos
+                    </button>
+                  </div>
+
+                  <div class="vacio-pieza" id="planilla-sin-resultados" hidden>
+                    <p class="vacio-titulo" id="planilla-sin-resultados-titulo"></p>
+                    <p><button type="button" class="boton boton-secundario" id="borrar-busqueda">Borrar la búsqueda</button></p>
+                  </div>
+
+                  <div class="tabla-envoltorio" id="envoltorio" hidden>
+                    <table id="tabla" class="sin-conciliar">
+                      <caption class="solo-lectores">
+                        Comprobantes leídos. Con el botón Editar de cada fila se pueden corregir los datos a mano.
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col" class="c-num">N.º</th>
+                          <th scope="col" class="c-concilia">Conciliación</th>
+                          <th scope="col" class="c-comprobante">Comprobante</th>
+                          <th scope="col" class="c-emisor">CUIT emisor</th>
+                          <th scope="col" class="c-fecha">Fecha</th>
+                          <th scope="col" class="c-importe">Importe</th>
+                          <th scope="col" class="c-lectura">Lectura</th>
+                          <th scope="col" class="c-acciones"><span class="solo-lectores">Acciones</span></th>
+                        </tr>
+                      </thead>
+                      <tbody id="cuerpo"></tbody>
+                    </table>
+                  </div>
+
+                  <div class="ventana-seccion">
+                    <p id="nota-ejemplo" class="nota nota-ejemplo" hidden>
+                      Este ejemplo incluye a propósito casos difíciles: duplicado, mal cargado (otro importe u otro emisor), cargado dos
+                      veces, CUIT inválido, fecha futura e imagen sin QR. Las filas 12 a 21 muestran el control del comprobante: total que no
+                      cierra, factura C con IVA, CAE vencido, CUIT del receptor inválido y filas en orden (abra «Editar» para ver el desglose).
+                    </p>
+                  </div>
+                </div>
+
+                <div class="ventana-estado cierre">
+                  <div class="totales" id="totales" hidden>
+                    <h3 class="solo-lectores">Totales por moneda</h3>
+                    <ul id="lista-totales"></ul>
+                    <p class="nota">Las notas de crédito restan y los duplicados no se suman. No se convierte entre monedas.</p>
+                  </div>
+                  <button type="button" class="boton boton-secundario boton-vaciar" id="vaciar">Vaciar planilla</button>
+                </div>
+              </section>
+            </section>
+          </div>
+
+          <!-- ============================================================ FA-04 Pagos -->
+          <!--
+            Pagos: segunda mitad del ciclo (factura recibida, cargada, pagada). Hasta que se carga un extracto solo se ven la portada y la ficha del extracto; las demás fichas llevan `ventana-con-extracto`.
+            Lo escribe src/pagos-pantalla.ts por los ids de acá (y src/vista-saldo.ts la regla de saldo). Todo texto de un archivo entra con textContent.
+          -->
+          <!-- vista: pagos -->
+          <section class="lamina panel-pagos" id="panel-pagos" data-vista="pagos" hidden>
+            <p class="renglon-lamina">FA-04 · Pagos</p>
+            <div class="lamina-cabeza">
+              <h1 id="titulo-pagos" tabindex="-1">Conciliador de pagos</h1>
+              <div class="lamina-acciones">
+                <button type="button" class="boton boton-secundario" id="pagos-ejemplo">Ver un ejemplo de pagos</button>
+              </div>
+            </div>
+            <p class="que-hace-linea">
+              Cruza lo que se pagó con las facturas de la planilla y muestra qué facturas están pagadas, cuáles faltan y qué pagos
+              no tienen factura.
+            </p>
+            <p class="nota" id="pagos-ejemplo-nota">Con facturas propias en la planilla, pide confirmar antes de reemplazarla por las de ejemplo.</p>
+
+            <div class="vacio-pieza" id="pagos-sin-facturas" hidden>
+              <h2 class="vacio-titulo">Para conciliar pagos hacen falta facturas en la planilla</h2>
+              <p>Cargue facturas en pesos o pruebe con el ejemplo: facturas y extracto ficticios.</p>
+              <p class="vacio-acciones">
+                <a class="boton" href="#/carga">Ir a Carga</a>
+                <button type="button" class="boton boton-secundario" id="pagos-ejemplo-4">Ver un ejemplo de pagos</button>
+              </p>
+            </div>
+
+            <!-- La regla de saldo (14.9.1): mide pesos. Se dibuja en src/vista-saldo.ts. -->
+            <figure class="regla regla-saldo" id="regla-saldo" data-estado="cuadro-cero" aria-labelledby="saldo-titulo" hidden>
+              <h2 class="solo-lectores" id="saldo-titulo" tabindex="-1">Resultado de los pagos</h2>
+              <p class="saldo-cifra" id="saldo-cifra">
+                <span class="saldo-rotulo" id="saldo-rotulo">Falta pagar</span>
+                <strong class="saldo-importe" id="saldo-importe"></strong>
+              </p>
+              <p class="saldo-lectura" id="saldo-lectura"></p>
+              <p class="regla-cota" id="saldo-cota" aria-hidden="true"></p>
+              <div class="regla-caja" id="saldo-caja">
+                <div class="mordaza" id="saldo-mordaza" aria-hidden="true">
+                  <span class="mordaza-rotulo" id="saldo-mordaza-rotulo"></span>
+                  <span class="mordaza-importe" id="saldo-mordaza-importe"></span>
+                </div>
+                <div class="regla-zona" id="saldo-zona"></div>
+                <div class="regla-tapa" id="saldo-tapa" aria-hidden="true"></div>
+                <div class="regla-canto" aria-hidden="true"></div>
+                <div class="regla-cursor" aria-hidden="true"></div>
+              </div>
+              <div class="regla-escala" id="saldo-escala" aria-hidden="true"></div>
+              <section class="regla-leyenda" id="saldo-leyenda" aria-labelledby="saldo-leyenda-titulo">
+                <h3 class="leyenda-titulo" id="saldo-leyenda-titulo">Por qué falta pagar</h3>
+                <ul class="leyenda-lista" id="saldo-leyenda-lista"></ul>
+                <p class="nota" id="saldo-nota-monedas"></p>
+              </section>
+              <p class="pagos-totales nota" id="pagos-totales"></p>
+              <figcaption class="solo-lectores" id="saldo-conclusion"></figcaption>
+            </figure>
+
+            <section class="ventana" id="fuente-extracto" aria-labelledby="titulo-extracto">
+              <div class="ventana-barra">
+                <span class="indice" aria-hidden="true">01</span>
+                <h2 id="titulo-extracto" tabindex="-1">Extracto de pagos</h2>
+                <span class="ventana-meta num" id="meta-extracto"></span>
+              </div>
+
+              <div class="ventana-interior" id="interior-extracto">
+                <p class="fuente-explicacion">
+                  Suba el CSV de pagos que exporta su banco o su sistema. Cada pago se cruza con las facturas de la planilla, en este
+                  orden: por la referencia de la factura, por CUIT e importe y por suma de facturas. Lo dudoso no se decide: queda para revisar.
+                </p>
+
+                <div class="zona-fila">
+                  <div class="zona zona-registro" id="zona-extracto" data-estado="vacia">
+                    <input id="archivo-extracto" class="zona-input" type="file" accept=".csv,text/csv,text/plain" />
+                    <label for="archivo-extracto" class="zona-etiqueta">
+                      <svg class="icono zona-icono zona-icono-subir" aria-hidden="true" focusable="false"><use href="#i-subir" /></svg>
+                      <svg class="icono zona-icono zona-icono-ok" aria-hidden="true" focusable="false"><use href="#i-check" /></svg>
+                      <span class="zona-texto">
+                        <span class="zona-titulo" id="estado-zona-extracto">Arrastre el CSV aquí o elíjalo</span>
+                        <span class="zona-ayuda">Hasta 2 MB y 20.000 líneas.</span>
+                      </span>
+                      <span class="zona-accion">Cambiar</span>
+                    </label>
+                  </div>
+                  <button type="button" class="boton-texto" id="quitar-extracto" hidden>Quitar extracto</button>
+                </div>
+
+                <p class="nota" id="facturas-a-conciliar"></p>
+
+                <details class="desplegable" id="detalle-formato-pagos">
+                  <summary>
+                    <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                    ¿Qué formato debe tener el extracto?
+                  </summary>
+                  <div class="desplegable-cuerpo">
+                    <p>
+                      CSV o archivo de texto con separador punto y coma, coma o tabulador y una primera línea de encabezados. Las columnas
+                      se reconocen por su nombre, sin importar mayúsculas, tildes ni orden:
+                    </p>
+                    <ul>
+                      <li><strong>Fecha</strong> (obligatoria): fecha, fecha de pago. Acepta DD/MM/AAAA y AAAA-MM-DD.</li>
+                      <li><strong>Importe</strong> (obligatoria): importe, monto. Acepta 1.234,56 y 1,234.56. Solo pesos.</li>
+                      <li><strong>CUIT</strong> y/o <strong>Referencia</strong> (al menos una): el CUIT del proveedor y el texto libre donde se escribe la factura («FA 0003-00001245»).</li>
+                      <li><strong>Opcionales:</strong> concepto, cargó, autorizó y operación. Con «Cargó» y «Autorizó» la página avisa cuando es la misma persona; con «Operación» detecta pagos duplicados.</li>
+                    </ul>
+                    <p>
+                      La página no calcula percepciones, retenciones ni alícuotas: si un pago es menor que la factura, es un pago parcial. Se
+                      perdonan diferencias de hasta 2 centavos.
+                    </p>
+                  </div>
+                </details>
+
+                <p class="fuente-ejemplo">
+                  <button type="button" class="boton-enlace" id="pagos-ejemplo-2">Probar solo con un extracto de ejemplo</button>
+                  <span class="nota">Empresas, CUIT y usuarios inventados.</span>
+                </p>
+              </div>
+
+              <div class="ventana-estado"><p id="mensajes-pagos" class="mensajes" role="status" aria-live="polite"></p></div>
+            </section>
+
+            <!-- Sin extracto: el vacío con el ejemplo; con extracto, el resumen en texto de más abajo. -->
+            <div class="vacio-pieza" id="vacio-pagos">
+              <p class="vacio-titulo">Cargue el extracto de pagos</p>
+              <p>El resultado aparece aquí. Cargue un extracto de pagos o vea el ejemplo.</p>
+              <button type="button" class="boton boton-secundario" id="pagos-ejemplo-3">Ver un ejemplo de pagos</button>
+            </div>
+
+            <section class="ventana ventana-con-extracto" id="excepciones-pagos" aria-labelledby="titulo-excepciones-pagos">
+              <div class="ventana-barra">
+                <span class="indice" aria-hidden="true">02</span>
+                <h2 id="titulo-excepciones-pagos" tabindex="-1">Excepciones</h2>
+                <span class="ventana-meta num" id="meta-excepciones-pagos"></span>
+              </div>
+
+              <div class="ventana-interior" id="interior-excepciones-pagos">
+                <p class="atencion-nada" id="sin-excepciones" hidden>
+                  <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-check" /></svg>
+                  <span>Ningún pago con excepciones.</span>
+                </p>
+                <div class="detalles-registro excepciones">
+                  <section class="detalle-bloque pieza-excepcion" id="exc-sin-factura" data-tono="diferencia" aria-labelledby="titulo-exc-sin-factura" hidden>
+                    <h3 id="titulo-exc-sin-factura" tabindex="-1">Pagos sin factura</h3>
+                    <p class="nota">El proveedor no tiene ninguna factura abierta en la planilla. Puede faltar cargar la factura o ser un pago que no corresponde.</p>
+                    <ul id="lista-exc-sin-factura"></ul>
+                  </section>
+                  <section class="detalle-bloque pieza-excepcion" id="exc-cuit" data-tono="diferencia" aria-labelledby="titulo-exc-cuit" hidden>
+                    <h3 id="titulo-exc-cuit" tabindex="-1">Pagos con CUIT inválido</h3>
+                    <p class="nota">El dígito verificador no cierra, así que el CUIT no se usó para cruzar. Conviene corregirlo en el extracto.</p>
+                    <ul id="lista-exc-cuit"></ul>
+                  </section>
+                  <section class="detalle-bloque pieza-excepcion" id="exc-revisar" data-tono="revisar" aria-labelledby="titulo-exc-revisar" hidden>
+                    <h3 id="titulo-exc-revisar" tabindex="-1">Pagos para revisar</h3>
+                    <p class="nota">No se puede saber a qué factura van. La página no elige: muestra las facturas que podrían ser.</p>
+                    <ul id="lista-exc-revisar"></ul>
+                  </section>
+                  <section class="detalle-bloque pieza-excepcion" id="exc-duplicados" data-tono="revisar" aria-labelledby="titulo-exc-duplicados" hidden>
+                    <h3 id="titulo-exc-duplicados" tabindex="-1">Pagos duplicados</h3>
+                    <p class="nota">Es el mismo pago dos veces. No se cuenta dos veces ni resta saldo a ninguna factura.</p>
+                    <ul id="lista-exc-duplicados"></ul>
+                  </section>
+                  <section class="detalle-bloque pieza-excepcion" id="exc-usuario" data-tono="revisar" aria-labelledby="titulo-exc-usuario" hidden>
+                    <h3 id="titulo-exc-usuario" tabindex="-1">Cargado y autorizado por la misma persona</h3>
+                    <p class="nota">Control interno: conviene que otra persona autorice el pago. No cambia con qué factura se emparejó.</p>
+                    <ul id="lista-exc-usuario"></ul>
+                  </section>
+                  <section class="detalle-bloque pieza-excepcion" id="exc-operacion" data-tono="revisar" aria-labelledby="titulo-exc-operacion" hidden>
+                    <h3 id="titulo-exc-operacion" tabindex="-1">Número de operación repetido</h3>
+                    <p class="nota">El banco repitió el número, pero con otro CUIT u otro importe: se cuentan como pagos distintos. Conviene mirar el extracto.</p>
+                    <ul id="lista-exc-operacion"></ul>
+                  </section>
+                  <section class="detalle-bloque pieza-excepcion" id="exc-ilegibles" data-tono="neutro" aria-labelledby="titulo-exc-ilegibles" hidden>
+                    <h3 id="titulo-exc-ilegibles" tabindex="-1">Líneas del extracto que no se leyeron</h3>
+                    <p class="nota">Se ignoraron, con su motivo. No frenan al resto.</p>
+                    <ul id="lista-exc-ilegibles"></ul>
+                  </section>
+                  <section class="detalle-bloque pieza-excepcion" id="exc-omitidas" data-tono="neutro" aria-labelledby="titulo-exc-omitidas" hidden>
+                    <h3 id="titulo-exc-omitidas" tabindex="-1">Facturas de la planilla que no se concilian</h3>
+                    <p class="nota">No entran al cruce, por el motivo que se indica.</p>
+                    <ul id="lista-exc-omitidas"></ul>
+                  </section>
+                </div>
+              </div>
+            </section>
+
+            <section class="ventana ventana-pagos ventana-con-extracto" id="facturas-pagos" aria-labelledby="titulo-facturas-pagos">
+              <div class="ventana-cabeza">
+                <div class="ventana-barra">
+                  <span class="indice" aria-hidden="true">03</span>
+                  <h2 id="titulo-facturas-pagos" tabindex="-1">Facturas y su estado de pago</h2>
+                  <span class="ventana-meta num" id="meta-facturas-pagos"></span>
+                </div>
+                <div class="ventana-herramientas barra-pagos" id="barra-facturas-pagos">
+                  <fieldset class="filtros filtros-de-tres" id="filtros-facturas-pagos">
+                    <legend>Mostrar en la lista</legend>
+                    <span class="filtro-opcion">
+                      <input type="radio" name="filtro-facturas-pagos" id="filtro-fp-todas" value="todas" checked />
+                      <label for="filtro-fp-todas">Todas <span class="conteo" id="conteo-fp-todas"></span></label>
+                    </span>
+                    <span class="filtro-opcion">
+                      <input type="radio" name="filtro-facturas-pagos" id="filtro-fp-falta" value="falta" />
+                      <label for="filtro-fp-falta">Falta pagar <span class="conteo" id="conteo-fp-falta"></span></label>
+                    </span>
+                    <span class="filtro-opcion">
+                      <input type="radio" name="filtro-facturas-pagos" id="filtro-fp-pagadas" value="pagadas" />
+                      <label for="filtro-fp-pagadas">Pagadas <span class="conteo" id="conteo-fp-pagadas"></span></label>
+                    </span>
+                  </fieldset>
+                  <button type="button" class="boton boton-secundario boton-exportar" id="exportar-facturas-pagos">
+                    <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-csv" /></svg>
+                    Exportar CSV
+                  </button>
+                </div>
+              </div>
+
+              <div class="ventana-interior" id="interior-facturas-pagos">
+                <div class="tabla-envoltorio" id="envoltorio-facturas-pagos">
+                  <table class="tabla-pagos tabla-facturas-pagos" id="tabla-facturas-pagos">
+                    <caption class="solo-lectores">Facturas de la planilla con su estado de pago: pagada, pago parcial con su saldo o impaga con los días desde la emisión.</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" class="p-estado">Estado</th>
+                        <th scope="col" class="p-factura">Factura</th>
+                        <th scope="col" class="p-fecha">Fecha</th>
+                        <th scope="col" class="p-importe">Importe</th>
+                        <th scope="col" class="p-importe">Pagado</th>
+                        <th scope="col" class="p-importe">Saldo</th>
+                        <th scope="col" class="p-dias">Días</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cuerpo-facturas-pagos"></tbody>
+                  </table>
+                </div>
+                <div class="mas-filas" id="mas-facturas-pagos-caja" hidden>
+                  <button type="button" class="boton boton-secundario" id="mas-facturas-pagos"></button>
+                </div>
+              </div>
+            </section>
+
+            <section class="ventana ventana-pagos ventana-con-extracto" id="lista-pagos" aria-labelledby="titulo-lista-pagos">
+              <div class="ventana-cabeza">
+                <div class="ventana-barra">
+                  <span class="indice" aria-hidden="true">04</span>
+                  <h2 id="titulo-lista-pagos" tabindex="-1">Pagos y con qué factura se emparejaron</h2>
+                  <span class="ventana-meta num" id="meta-lista-pagos"></span>
+                </div>
+                <div class="ventana-herramientas barra-pagos" id="barra-lista-pagos">
+                  <fieldset class="filtros filtros-de-tres" id="filtros-lista-pagos">
+                    <legend>Mostrar en la lista</legend>
+                    <span class="filtro-opcion">
+                      <input type="radio" name="filtro-lista-pagos" id="filtro-lp-todos" value="todos" checked />
+                      <label for="filtro-lp-todos">Todos <span class="conteo" id="conteo-lp-todos"></span></label>
+                    </span>
+                    <span class="filtro-opcion">
+                      <input type="radio" name="filtro-lista-pagos" id="filtro-lp-emparejados" value="emparejados" />
+                      <label for="filtro-lp-emparejados">Emparejados <span class="conteo" id="conteo-lp-emparejados"></span></label>
+                    </span>
+                    <span class="filtro-opcion">
+                      <input type="radio" name="filtro-lista-pagos" id="filtro-lp-excepciones" value="excepciones" />
+                      <label for="filtro-lp-excepciones">Con excepción <span class="conteo" id="conteo-lp-excepciones"></span></label>
+                    </span>
+                  </fieldset>
+                  <button type="button" class="boton boton-secundario boton-exportar" id="exportar-lista-pagos">
+                    <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-csv" /></svg>
+                    Exportar CSV
+                  </button>
+                </div>
+              </div>
+
+              <div class="ventana-interior" id="interior-lista-pagos">
+                <div class="tabla-envoltorio" id="envoltorio-lista-pagos">
+                  <table class="tabla-pagos tabla-lista-pagos" id="tabla-lista-pagos">
+                    <caption class="solo-lectores">Pagos del extracto con su resultado, la factura a la que se aplicaron y el motivo.</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" class="p-linea">Línea</th>
+                        <th scope="col" class="p-estado">Resultado</th>
+                        <th scope="col" class="p-pago">Pago</th>
+                        <th scope="col" class="p-importe">Importe</th>
+                        <th scope="col" class="p-motivo">Con qué factura y por qué</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cuerpo-lista-pagos"></tbody>
+                  </table>
+                </div>
+                <div class="mas-filas" id="mas-lista-pagos-caja" hidden>
+                  <button type="button" class="boton boton-secundario" id="mas-lista-pagos"></button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Resumen en texto de Pagos: conserva los bloques de hoy con sus id. -->
+            <details class="resumen-texto desplegable ventana-con-extracto" id="resumen-texto-pagos">
+              <summary>
+                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                Resumen en texto
+              </summary>
+              <section class="desplegable-cuerpo" id="resultado-pagos" aria-labelledby="titulo-resultado-pagos">
+                <h3 id="titulo-resultado-pagos" tabindex="-1">Resultado de los pagos <span class="ventana-meta num" id="meta-resultado-pagos"></span></h3>
+                <div class="resultado-resumen" id="resumen-pagos" hidden>
+                  <div class="protagonista" id="pagos-principal"></div>
+                  <section class="atencion" aria-labelledby="titulo-atencion-pagos">
+                    <h4 id="titulo-atencion-pagos">Requieren atención</h4>
+                    <div id="pagos-atencion"></div>
+                  </section>
+                </div>
+                <p class="linea-menor"><span id="pagos-menor"></span></p>
+              </section>
+            </details>
+          </section>
+
+          <!-- ============================================================ FA-00 Cómo funciona -->
+          <!-- vista: como-funciona -->
+          <section class="lamina" id="lamina-como-funciona" data-vista="como-funciona" hidden>
+            <p class="renglon-lamina">FA-00 · Cómo funciona</p>
+            <div class="lamina-cabeza">
+              <h1 id="titulo-como-funciona" tabindex="-1">Cómo funciona</h1>
+            </div>
+
+            <div class="guia" id="guia">
+              <div class="guia-pestanas" role="tablist" aria-label="Contenido de la guía">
+                <button type="button" role="tab" id="guia-tab-pasos" aria-selected="true" aria-controls="guia-panel-pasos">Pasos</button>
+                <button type="button" role="tab" id="guia-tab-preguntas" aria-selected="false" aria-controls="guia-panel-preguntas" tabindex="-1">Preguntas frecuentes</button>
+              </div>
+
+              <div class="guia-interior">
+                <div role="tabpanel" id="guia-panel-pasos" aria-labelledby="guia-tab-pasos">
+                  <div class="guia-plano" aria-hidden="true">
+                    <!-- El recorrido, dibujado y sin texto: la factura con su QR (1), el registro del sistema (2), la regla con sus tramos (3) y la planilla (4). Decorativo: lo dicen los cuatro pasos de al lado. -->
+                    <svg class="plano-guia" viewBox="0 0 260 404" focusable="false">
+                      <defs>
+                        <pattern id="gp-modulos" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="4" height="4" /><rect x="4" y="4" width="4" height="4" /></pattern>
+                        <pattern id="gp-falta" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0H8" /></pattern>
+                        <pattern id="gp-dup" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M8 0L0 8" /></pattern>
+                        <pattern id="gp-mal" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0H8" /></pattern>
+                        <pattern id="gp-rev" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0H7" /></pattern>
+                      </defs>
+                      <!-- 1 · la factura con su QR -->
+                      <rect class="gp-l" x="46" y="8" width="84" height="84" />
+                      <rect class="gp-barra" x="56" y="18" width="40" height="6" />
+                      <rect class="gp-barra" x="56" y="30" width="62" height="4" />
+                      <rect class="gp-barra" x="56" y="40" width="50" height="4" />
+                      <rect class="gp-l" x="56" y="54" width="28" height="28" />
+                      <rect class="gp-modulos" x="60" y="58" width="20" height="20" fill="url(#gp-modulos)" />
+                      <rect class="gp-barra" x="92" y="60" width="26" height="4" />
+                      <rect class="gp-barra" x="92" y="70" width="18" height="4" />
+                      <path class="gp-flecha" d="M88 96V118M82 112L88 118L94 112" />
+                      <!-- 2 · el registro del sistema, en papel continuo -->
+                      <rect class="gp-l" x="30" y="122" width="200" height="72" />
+                      <rect class="gp-banda" x="38" y="130" width="184" height="12" />
+                      <rect class="gp-banda" x="38" y="154" width="184" height="12" />
+                      <rect class="gp-banda" x="38" y="178" width="184" height="12" />
+                      <circle class="gp-agujero" cx="34" cy="136" r="2" /><circle class="gp-agujero" cx="34" cy="160" r="2" /><circle class="gp-agujero" cx="34" cy="184" r="2" />
+                      <circle class="gp-agujero" cx="226" cy="136" r="2" /><circle class="gp-agujero" cx="226" cy="160" r="2" /><circle class="gp-agujero" cx="226" cy="184" r="2" />
+                      <rect class="gp-barra" x="46" y="134" width="120" height="4" />
+                      <rect class="gp-barra" x="46" y="158" width="96" height="4" />
+                      <rect class="gp-barra" x="46" y="182" width="136" height="4" />
+                      <path class="gp-flecha" d="M130 198V220M124 214L130 220L136 214" />
+                      <!-- 3 · la regla: lo que cierra y lo que no, por material -->
+                      <rect class="gp-l gp-caja" x="30" y="224" width="200" height="48" />
+                      <rect class="gp-cierran" x="31" y="225" width="108" height="46" />
+                      <rect class="gp-falta" x="139" y="225" width="28" height="46" fill="url(#gp-falta)" />
+                      <rect class="gp-dup" x="167" y="225" width="22" height="46" fill="url(#gp-dup)" />
+                      <rect class="gp-mal" x="189" y="225" width="20" height="46" fill="url(#gp-mal)" />
+                      <rect class="gp-rev" x="209" y="225" width="20" height="46" fill="url(#gp-rev)" />
+                      <path class="gp-l" d="M139 224V272M167 224V272M189 224V272M209 224V272" />
+                      <path class="gp-flecha" d="M130 276V298M124 292L130 298L136 292" />
+                      <!-- 4 · la planilla -->
+                      <rect class="gp-l" x="30" y="302" width="200" height="94" />
+                      <rect class="gp-barra" x="30" y="302" width="200" height="14" />
+                      <path class="gp-l" d="M30 316H230M30 336H230M30 356H230M30 376H230M80 316V396M150 316V396" />
+                      <rect class="gp-precinto" x="30" y="337" width="5" height="19" />
+                      <rect class="gp-precinto gp-precinto-rojo" x="30" y="357" width="5" height="19" />
+                      <rect class="gp-barra" x="88" y="324" width="52" height="4" />
+                      <rect class="gp-barra" x="88" y="344" width="40" height="4" />
+                      <rect class="gp-barra" x="88" y="364" width="56" height="4" />
+                      <rect class="gp-barra" x="88" y="384" width="36" height="4" />
+                      <g class="gp-globo"><circle cx="20" cy="50" r="10" /><text x="20" y="53.5">1</text></g>
+                      <g class="gp-globo"><circle cx="16" cy="158" r="10" /><text x="16" y="161.5">2</text></g>
+                      <g class="gp-globo"><circle cx="16" cy="248" r="10" /><text x="16" y="251.5">3</text></g>
+                      <g class="gp-globo"><circle cx="16" cy="349" r="10" /><text x="16" y="352.5">4</text></g>
+                    </svg>
+                  </div>
+                  <ol class="guia-pasos" aria-label="Pasos de la guía">
+                    <li class="guia-paso" id="guia-paso-1" data-paso="1" aria-labelledby="guia-titulo-paso-1">
+                      <h2 id="guia-titulo-paso-1">Cargue las facturas</h2>
+                      <p>
+                        Arrastre los PDF o las imágenes de las facturas electrónicas. La página lee el código QR de ARCA de cada
+                        una, sin enviarlas a ningún lado. ¿No tiene una a mano? Descargue una factura de ejemplo en «Facturas
+                        recibidas».
+                      </p>
+                      <a class="boton-enlace" href="#/carga">Ir a Carga</a>
+                    </li>
+                    <li class="guia-paso" id="guia-paso-2" data-paso="2" aria-labelledby="guia-titulo-paso-2">
+                      <h2 id="guia-titulo-paso-2">Sume lo ya cargado</h2>
+                      <p>
+                        Si su sistema de gestión exporta un CSV con lo cargado, súbalo. Así la página puede decir qué falta. Es
+                        opcional.
+                      </p>
+                      <a class="boton-enlace" href="#/carga">Ir a Carga</a>
+                    </li>
+                    <li class="guia-paso" id="guia-paso-3" data-paso="3" aria-labelledby="guia-titulo-paso-3">
+                      <h2 id="guia-titulo-paso-3">Lea el resultado</h2>
+                      <p>
+                        En Cruce, la regla muestra cuántas facturas cierran con su sistema y cuántas no, y por qué. Debajo, la acción del día indica qué hacer primero.
+                      </p>
+                      <a class="boton-enlace" href="#/cruce">Ir al cruce</a>
+                    </li>
+                    <li class="guia-paso" id="guia-paso-4" data-paso="4" aria-labelledby="guia-titulo-paso-4">
+                      <h2 id="guia-titulo-paso-4">Revise, corrija y exporte</h2>
+                      <p>
+                        Use los filtros para ver solo lo que falta o lo dudoso. «Editar» permite corregir una fila. Al terminar,
+                        «Exportar CSV» arma la planilla para Excel.
+                      </p>
+                      <a class="boton-enlace" href="#/planilla">Ir a la planilla</a>
+                    </li>
+                  </ol>
+                  <p class="guia-atajo">
+                    <a class="boton-enlace" id="guia-atajo-conciliado" href="#/cruce?escena=conciliado">Ver el lote conciliado</a>
+                    <span class="nota">Carga el ejemplo completo y muestra el resultado final.</span>
+                  </p>
+                </div>
+
+                <div role="tabpanel" id="guia-panel-preguntas" aria-labelledby="guia-tab-preguntas" hidden>
+                  <div class="guia-preguntas">
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Mis archivos se envían a algún servidor?
+                      </summary>
+                      <p>No. Todo se procesa en este navegador; la página no tiene servidor ni conexiones externas.</p>
+                    </details>
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Qué es el QR de ARCA?
+                      </summary>
+                      <p>
+                        El código que traen las facturas electrónicas argentinas. Contiene CUIT del emisor, tipo, punto de venta,
+                        número, fecha, importe y CAE.
+                      </p>
+                    </details>
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Qué formato debe tener el CSV de mi sistema?
+                      </summary>
+                      <p>
+                        Un CSV con una primera línea de encabezados y columnas de CUIT, tipo, punto de venta, número e importe. Se
+                        reconocen por nombre, sin importar mayúsculas, tildes ni orden.
+                        <button type="button" class="boton-enlace" data-ir="detalle-formato">Ver el detalle</button>
+                      </p>
+                    </details>
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Por qué una factura dice «Revisar antes de cargar»?
+                      </summary>
+                      <p>
+                        Tiene datos dudosos (CUIT con dígito inválido, total cero o fecha futura) y no está en su sistema. No se
+                        suma a lo que falta cargar hasta que se revise.
+                      </p>
+                    </details>
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Qué significa «Mal cargada»?
+                      </summary>
+                      <p>
+                        El comprobante figura en su sistema pero con otro importe («otro importe») o con otro CUIT («otro emisor»:
+                        mismo tipo, número e importe). Un comprobante no se puede cargar dos veces: primero dé de baja la carga en el
+                        sistema y después vuelva a cargarla con los datos correctos.
+                      </p>
+                    </details>
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Qué significa «Cargada dos veces en el sistema»?
+                      </summary>
+                      <p>
+                        El archivo de su sistema trae el mismo comprobante (mismo CUIT, tipo, punto de venta y número) más de una vez.
+                        El sistema no debería permitirlo. La página compara el comprobante leído con todas las copias y dice cuál
+                        sobra; si ninguna coincide, hay que dar de baja todas y cargarlo una sola vez con los datos correctos.
+                      </p>
+                    </details>
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Para qué sirve el módulo «Pagos»?
+                      </summary>
+                      <p>
+                        Cierra el ciclo: cruza un extracto de pagos con las facturas de la planilla y dice cuáles están pagadas, cuáles tienen un
+                        pago parcial o faltan, y qué pagos no tienen factura, están duplicados o requieren revisión. No calcula retenciones ni
+                        impuestos.
+                      </p>
+                    </details>
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Usa inteligencia artificial?
+                      </summary>
+                      <p>
+                        No. Lee el QR y aplica reglas fijas: ni al leer ni al cruzar interviene ninguna IA.
+                      </p>
+                    </details>
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Quién la hizo?
+                      </summary>
+                      <p>
+                        Concebida, diseñada y dirigida por Matías Ariel Ormeño, que definió el problema y las reglas y verificó cada paso; desarrollada con IA.
+                      </p>
+                    </details>
+                    <details>
+                      <summary>
+                        <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+                        ¿Los datos del ejemplo son reales?
+                      </summary>
+                      <p>No. Empresas, CUIT, importes y CAE son inventados.</p>
+                    </details>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- vista: marco (barra inferior del celular) -->
+      <nav class="barra-inferior" id="barra-inferior" aria-label="Secciones">
+        <a class="barra-inferior-item" href="#/carga" data-vista="carga">
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-carga" /></svg>
+          <span class="barra-inferior-texto">Carga</span>
+        </a>
+        <a class="barra-inferior-item" href="#/cruce" data-vista="cruce">
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-cruce" /></svg>
+          <span class="barra-inferior-texto">Cruce</span>
+          <span class="contador" aria-hidden="true" hidden></span>
+        </a>
+        <a class="barra-inferior-item" href="#/planilla" data-vista="planilla">
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-planilla" /></svg>
+          <span class="barra-inferior-texto">Planilla</span>
+          <span class="contador" aria-hidden="true" hidden></span>
+        </a>
+        <a class="barra-inferior-item" href="#/pagos" data-vista="pagos">
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-pagos" /></svg>
+          <span class="barra-inferior-texto">Pagos</span>
+          <span class="contador" aria-hidden="true" hidden></span>
+        </a>
+        <button type="button" class="barra-inferior-item" id="abrir-mas" aria-haspopup="dialog" aria-controls="hoja-mas">
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-mas" /></svg>
+          <span class="barra-inferior-texto">Más</span>
+        </button>
+      </nav>
     </div>
 
-    <!--
-      Guía "¿Cómo funciona?" (sin IA). La abre y cierra src/guia.ts (el programador). Contrato de este HTML:
-      - #guia-abrir: botón "¿Cómo funciona?" de la barra superior, junto a "Volver al portafolio" (se oculta mientras la guía está
-        abierta o en barra; la barra minimizada de abajo es la guía misma, ya no hay botón flotante).
-      - #guia-globo (hidden): aviso de primera visita, en el flujo bajo la barra superior (.barra-globo); se muestra quitando `hidden`.
-      - dialog#guia con data-modo="acoplado" | "hoja" | "barra" (lo pone el programador). Pasos: .guia-paso[data-paso] (se muestra uno,
-        los demás llevan `hidden`) y puntos button.guia-punto#guia-paso-N (aria-current="step" en el actual).
-      - #guia-mostrar: "Mostrar en la página" (uno solo, fuera de los pasos). En modo barra se usan #guia-barra-anterior,
-        #guia-barra-siguiente (solo se ven con data-modo="barra", por CSS) y #guia-minimizar, que hace de "restaurar" en modo barra (cambia su aria-label).
-    -->
-    <dialog class="guia" id="guia" aria-labelledby="guia-titulo">
-      <div class="ventana-barra">
-        <svg class="icono ventana-icono" aria-hidden="true" focusable="false"><use href="#i-ayuda" /></svg>
-        <h2 id="guia-titulo" tabindex="-1">¿Cómo funciona?</h2>
-        <span class="ventana-meta num" id="guia-meta">Paso 1 de 4</span>
-        <div class="ventana-controles">
-          <button type="button" class="guia-control guia-barra-nav" id="guia-barra-anterior" aria-label="Paso anterior">
-            <svg class="icono icono-izq" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-          </button>
-          <button type="button" class="guia-control guia-barra-nav" id="guia-barra-siguiente" aria-label="Paso siguiente">
-            <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-          </button>
-          <button type="button" class="guia-control guia-minimizar" id="guia-minimizar" aria-label="Minimizar la guía">
-            <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-          </button>
-          <button type="button" class="guia-control" id="guia-cerrar" aria-label="Cerrar la guía">
-            <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-cerrar" /></svg>
-          </button>
-        </div>
+    <!-- vista: marco (hoja «Más») -->
+    <dialog class="hoja-mas cajon" id="hoja-mas" aria-labelledby="hoja-mas-titulo">
+      <div class="cajon-cabeza">
+        <h2 id="hoja-mas-titulo" tabindex="-1">Más opciones</h2>
+        <button type="button" class="boton-icono" id="hoja-mas-cerrar" aria-label="Cerrar las opciones">
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-cerrar" /></svg>
+        </button>
       </div>
-
-      <div class="ventana-herramientas guia-pestanas" role="tablist" aria-label="Contenido de la guía">
-        <button type="button" role="tab" id="guia-tab-pasos" aria-selected="true" aria-controls="guia-panel-pasos">Pasos</button>
-        <button type="button" role="tab" id="guia-tab-preguntas" aria-selected="false" aria-controls="guia-panel-preguntas" tabindex="-1">Preguntas frecuentes</button>
+      <div class="cajon-cuerpo">
+        <a class="lateral-item" id="mas-como-funciona" href="#/como-funciona" data-vista="como-funciona">Cómo funciona</a>
+        <fieldset class="segmentado">
+          <legend>Tema</legend>
+          <label><input type="radio" name="tema-mas" value="claro" data-tema="claro" /><span>Claro</span></label>
+          <label><input type="radio" name="tema-mas" value="oscuro" data-tema="oscuro" /><span>Oscuro</span></label>
+          <label><input type="radio" name="tema-mas" value="automatico" data-tema="automatico" checked /><span>Automático</span></label>
+        </fieldset>
+        <p class="nota">Automático: sigue el tema del dispositivo.</p>
+        <button type="button" class="boton boton-secundario" data-mov aria-pressed="false">
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-movimiento" /></svg>
+          Sin animaciones
+        </button>
+        <button type="button" class="lateral-item" id="reiniciar-datos-mas">Reiniciar los datos</button>
+        <a class="lateral-item" id="enlace-codigo-mas" rel="noopener" hidden>Código fuente</a>
+        <a class="lateral-item" href="https://matiasormeno.com.ar/" rel="noopener">Volver al portafolio</a>
+        <p class="lateral-autoria">
+          Proyecto de demostración de Matías Ariel Ormeño, con datos ficticios. No usa código, datos ni documentos de terceros ni consulta a ARCA.
+        </p>
       </div>
+    </dialog>
 
-      <div class="ventana-interior guia-interior">
-        <div role="tabpanel" id="guia-panel-pasos" aria-labelledby="guia-tab-pasos">
-          <ol class="guia-puntos" aria-label="Pasos de la guía">
-            <li><button type="button" class="guia-punto" id="guia-paso-1" data-paso="1" aria-current="step" aria-label="Paso 1: Cargue las facturas"></button></li>
-            <li><button type="button" class="guia-punto" id="guia-paso-2" data-paso="2" aria-label="Paso 2: Sume lo ya cargado"></button></li>
-            <li><button type="button" class="guia-punto" id="guia-paso-3" data-paso="3" aria-label="Paso 3: Lea el resultado"></button></li>
-            <li><button type="button" class="guia-punto" id="guia-paso-4" data-paso="4" aria-label="Paso 4: Revise, corrija y exporte"></button></li>
-          </ol>
-
-          <section class="guia-paso" data-paso="1" aria-labelledby="guia-titulo-paso-1">
-            <h3 id="guia-titulo-paso-1">Cargue las facturas</h3>
-            <p>
-              Arrastre los PDF o las imágenes de las facturas electrónicas. La página lee el código QR de ARCA de cada
-              una, sin enviarlas a ningún lado. ¿No tiene una a mano? Descargue una factura de ejemplo en «Facturas
-              recibidas».
-            </p>
-          </section>
-          <section class="guia-paso" data-paso="2" aria-labelledby="guia-titulo-paso-2" hidden>
-            <h3 id="guia-titulo-paso-2">Sume lo ya cargado</h3>
-            <p>
-              Si su sistema de gestión exporta un CSV con lo cargado, súbalo. Así la página puede decir qué falta. Es
-              opcional.
-            </p>
-          </section>
-          <section class="guia-paso" data-paso="3" aria-labelledby="guia-titulo-paso-3" hidden>
-            <h3 id="guia-titulo-paso-3">Lea el resultado</h3>
-            <p>
-              Arriba, cuántos comprobantes hay por cargar y por cuánto. Al lado, lo que conviene mirar antes: datos
-              dudosos, mal cargados, duplicados.
-            </p>
-          </section>
-          <section class="guia-paso" data-paso="4" aria-labelledby="guia-titulo-paso-4" hidden>
-            <h3 id="guia-titulo-paso-4">Revise, corrija y exporte</h3>
-            <p>
-              Use los filtros para ver solo lo que falta o lo dudoso. «Editar» permite corregir una fila. Al terminar,
-              «Exportar CSV» arma la planilla para Excel.
-            </p>
-          </section>
-
-          <button type="button" class="boton boton-secundario" id="guia-mostrar">
-            <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-ubicacion" /></svg>
-            Mostrar en la página
-          </button>
-        </div>
-
-        <div role="tabpanel" id="guia-panel-preguntas" aria-labelledby="guia-tab-preguntas" hidden>
-          <div class="guia-preguntas">
-            <details>
-              <summary>
-                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                ¿Mis archivos se envían a algún servidor?
-              </summary>
-              <p>No. Todo se procesa en este navegador; la página no tiene servidor ni conexiones externas.</p>
-            </details>
-            <details>
-              <summary>
-                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                ¿Qué es el QR de ARCA?
-              </summary>
-              <p>
-                El código que traen las facturas electrónicas argentinas. Contiene CUIT del emisor, tipo, punto de venta,
-                número, fecha, importe y CAE.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                ¿Qué formato debe tener el CSV de mi sistema?
-              </summary>
-              <p>
-                Un CSV con una primera línea de encabezados y columnas de CUIT, tipo, punto de venta, número e importe. Se
-                reconocen por nombre, sin importar mayúsculas, tildes ni orden.
-                <button type="button" class="boton-enlace" data-ir="detalle-formato">Ver el detalle</button>
-              </p>
-            </details>
-            <details>
-              <summary>
-                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                ¿Por qué una factura dice «Revisar antes de cargar»?
-              </summary>
-              <p>
-                Tiene datos dudosos (CUIT con dígito inválido, total cero o fecha futura) y no está en su sistema. No se
-                suma a lo que falta cargar hasta que se revise.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                ¿Qué significa «Mal cargada»?
-              </summary>
-              <p>
-                El comprobante figura en su sistema pero con otro importe («otro importe») o con otro CUIT («otro emisor»:
-                mismo tipo, número e importe). Un comprobante no se puede cargar dos veces: primero dé de baja la carga en el
-                sistema y después vuelva a cargarla con los datos correctos.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                ¿Qué significa «Cargada dos veces en el sistema»?
-              </summary>
-              <p>
-                El archivo de su sistema trae el mismo comprobante (mismo CUIT, tipo, punto de venta y número) más de una vez.
-                El sistema no debería permitirlo. La página compara el comprobante leído con todas las copias y dice cuál
-                sobra; si ninguna coincide, hay que dar de baja todas y cargarlo una sola vez con los datos correctos.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                ¿Para qué sirve la pestaña «Pagos»?
-              </summary>
-              <p>
-                Cierra el ciclo: cruza un extracto de pagos con las facturas de la planilla y dice cuáles están pagadas, cuáles tienen un
-                pago parcial o faltan, y qué pagos no tienen factura, están duplicados o requieren revisión. No calcula retenciones ni
-                impuestos.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                ¿Usa inteligencia artificial?
-              </summary>
-              <p>
-                No. Lee el QR y aplica reglas fijas. El código lo escribió una IA bajo la dirección del autor (ver el
-                pie).
-              </p>
-            </details>
-            <details>
-              <summary>
-                <svg class="icono icono-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
-                ¿Los datos del ejemplo son reales?
-              </summary>
-              <p>No. Empresas, CUIT, importes y CAE son inventados.</p>
-            </details>
-          </div>
-        </div>
+    <!-- vista: cajon (cajón de la factura y del renglón, 14.8) -->
+    <dialog class="cajon" id="cajon" aria-labelledby="cajon-titulo">
+      <div class="cajon-cabeza">
+        <p class="cajon-codigo" id="cajon-codigo"></p>
+        <h2 id="cajon-titulo" tabindex="-1"></h2>
+        <button type="button" class="boton-icono" id="cajon-cerrar" aria-label="Cerrar el detalle">
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#i-cerrar" /></svg>
+        </button>
       </div>
-
-      <div class="ventana-estado guia-pie">
-        <button type="button" class="boton boton-secundario" id="guia-anterior" disabled>Anterior</button>
-        <button type="button" class="boton" id="guia-siguiente">Siguiente</button>
-      </div>
+      <div class="cajon-cuerpo" id="cajon-cuerpo"></div>
+      <div class="cajon-pie" id="cajon-pie"></div>
     </dialog>
 
     <script type="module" src="/src/main.ts"></script>

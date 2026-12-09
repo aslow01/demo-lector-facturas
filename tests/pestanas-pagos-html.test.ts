@@ -1,28 +1,10 @@
-// Pestañas y contrato entre `index.html` y la pestaña «Pagos»: cada id que pide `pagos-pantalla.ts` existe, y no hay ids repetidos.
+// Contrato entre `index.html` y la lámina «Pagos»: cada id que pide `pagos-pantalla.ts` existe, y no hay ids repetidos.
 
 import { describe, expect, it } from "vitest";
 import html from "../index.html?raw";
 import mainFuente from "../src/main.ts?raw";
 import pantalla from "../src/pagos-pantalla.ts?raw";
-import { indiceSegunTecla } from "../src/pestanas.ts";
 import { ID_BLOQUE } from "../src/vista-pagos.ts";
-
-describe("indiceSegunTecla (pestañas con teclado)", () => {
-  it("las flechas avanzan y retroceden con vuelta", () => {
-    expect(indiceSegunTecla("ArrowRight", 0, 2)).toBe(1);
-    expect(indiceSegunTecla("ArrowRight", 1, 2)).toBe(0);
-    expect(indiceSegunTecla("ArrowLeft", 0, 2)).toBe(1);
-    expect(indiceSegunTecla("ArrowLeft", 1, 2)).toBe(0);
-  });
-
-  it("Inicio y Fin van a los extremos; cualquier otra tecla no hace nada", () => {
-    expect(indiceSegunTecla("Home", 1, 3)).toBe(0);
-    expect(indiceSegunTecla("End", 0, 3)).toBe(2);
-    expect(indiceSegunTecla("Enter", 0, 3)).toBeNull();
-    expect(indiceSegunTecla("a", 0, 3)).toBeNull();
-    expect(indiceSegunTecla("ArrowRight", 0, 0)).toBeNull();
-  });
-});
 
 describe("index.html y la pestaña «Pagos»", () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] as string);
@@ -48,27 +30,24 @@ describe("index.html y la pestaña «Pagos»", () => {
     }
   });
 
-  it("los tres botones de ejemplo de pagos que cablea main.ts existen", () => {
-    expect(mainFuente).toContain('["pagos-ejemplo", "pagos-ejemplo-2", "pagos-ejemplo-3"]');
-    for (const id of ["pagos-ejemplo", "pagos-ejemplo-2", "pagos-ejemplo-3"]) expect(ids).toContain(id);
+  it("los cuatro botones de ejemplo de pagos que cablea main.ts existen", () => {
+    expect(mainFuente).toContain('["pagos-ejemplo", "pagos-ejemplo-2", "pagos-ejemplo-3", "pagos-ejemplo-4"]');
+    for (const id of ["pagos-ejemplo", "pagos-ejemplo-2", "pagos-ejemplo-3", "pagos-ejemplo-4"]) expect(ids).toContain(id);
   });
 
-  it("cada pestaña apunta a un panel que existe, y solo una arranca seleccionada y visible", () => {
-    const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*id="pestana-[^"]+"[^>]*>/g)].map((m) => m[0]);
-    expect(tabs).toHaveLength(2);
-    for (const t of tabs) {
-      const panel = /aria-controls="([^"]+)"/.exec(t)?.[1];
-      expect(ids).toContain(panel);
-    }
-    expect(tabs.filter((t) => t.includes('aria-selected="true"'))).toHaveLength(1);
-    expect(html).toMatch(/id="panel-pagos"[^>]*hidden/);
+  // Desde «Pie de rey» (decisión P1) los módulos no son pestañas: son láminas con su dirección. Pagos es una lámina que arranca oculta y su contenedor sigue siendo `#panel-pagos`.
+  it("Pagos es una lámina que arranca oculta y no quedan pestañas de módulos", () => {
+    expect(html).toMatch(/id="panel-pagos"[^>]*data-vista="pagos"[^>]*hidden/);
     expect(html).not.toMatch(/id="panel-facturas"[^>]*hidden/);
+    expect(html).not.toContain('id="pestana-pagos"');
+    expect(html).not.toContain('id="pestana-facturas"');
   });
 
-  it("cada ventana plegable de Pagos controla ids que existen", () => {
+  it("las fichas de Pagos ya no se pliegan: no hay botones de plegar y todo lo que referencian existe", () => {
+    expect(html).not.toContain("ventana-plegar");
     const desde = html.indexOf('id="panel-pagos"');
     const controles = [...html.slice(desde).matchAll(/aria-controls="([^"]+)"/g)].map((m) => m[1] as string);
-    expect(controles.length).toBeGreaterThanOrEqual(5);
+    expect(controles.length).toBeGreaterThanOrEqual(3);
     for (const lista of controles) for (const id of lista.split(/\s+/)) expect(ids).toContain(id);
   });
 

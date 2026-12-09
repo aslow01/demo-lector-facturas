@@ -153,6 +153,24 @@ describe("editar a mano", () => {
     }
     expect(editarFila(filas, 99, "importe", "1")).toBeInstanceOf(Error);
   });
+  it("rechaza lo que no cabe en el campo: un CUIT de 300 dígitos o un CAE de 200 desarmarían la planilla (con mensaje que dice el largo)", () => {
+    const filas = planilla({});
+    const e1 = editarFila(filas, 1, "cuit", "9".repeat(300));
+    expect(e1).toBeInstanceOf(Error);
+    expect((e1 as Error).message).toBe("El CUIT tiene 11 dígitos.");
+    expect((editarFila(filas, 1, "codAut", "9".repeat(200)) as Error).message).toBe("El CAE tiene 14 dígitos.");
+    expect((editarFila(filas, 1, "ptoVta", "123456") as Error).message).toBe("El punto de venta tiene hasta 5 dígitos.");
+    expect((editarFila(filas, 1, "nroCmp", "123456789") as Error).message).toBe("El número tiene hasta 8 dígitos.");
+    expect((editarFila(filas, 1, "tipoCmp", "1234") as Error).message).toBe("El tipo tiene hasta 3 dígitos.");
+  });
+  it("en el largo máximo sí acepta, también con ceros a la izquierda y con guiones o espacios", () => {
+    let filas = planilla({});
+    filas = editarFila(filas, 1, "cuit", "30-99000001-4") as Fila[];
+    filas = editarFila(filas, 1, "codAut", "7000 0000 0079 19") as Fila[];
+    filas = editarFila(filas, 1, "ptoVta", "00099999") as Fila[];
+    filas = editarFila(filas, 1, "nroCmp", "99999999") as Fila[];
+    expect(filas[0]?.datos).toMatchObject({ cuit: "30990000014", codAut: "70000000007919", ptoVta: 99999, nroCmp: 99999999 });
+  });
   it("una edición puede resolver un estado 'revisar'", () => {
     let filas = planilla({ cuit: "30990000015" });
     expect(estadoFila(filas[0] as Fila, HOY).estado).toBe("revisar");

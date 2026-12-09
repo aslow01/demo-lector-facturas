@@ -160,7 +160,7 @@ function unResumen(parcial: Partial<ReturnType<typeof resumenConciliacion>>): Re
 }
 
 describe("filtros con cantidades", () => {
-  it("cuenta cada filtro con la misma regla con que se filtra la planilla (sin duplicados)", () => {
+  it("cuenta cada filtro con la misma regla con que se filtra la planilla (la copia solo cuenta en «duplicadas»)", () => {
     const filas = planilla(
       { nroCmp: 1 }, // ya cargada
       { nroCmp: 2 }, // falta
@@ -171,11 +171,11 @@ describe("filtros con cantidades", () => {
     );
     const reg = [registro({ nroCmp: 1 }), registro({ nroCmp: 5, importe: 70 })];
     const c = conciliar(filas, reg, HOY);
-    expect(conteosFiltros(filas, c)).toEqual({ todas: 6, faltan: 2, revisar: 1, diferencias: 1 });
+    expect(conteosFiltros(filas, c)).toEqual({ todas: 6, faltan: 2, duplicadas: 1, diferencias: 1, revisar: 1, sinqr: 0 });
   });
 
   it("sin registro, solo 'todas' tiene cantidad", () => {
-    expect(conteosFiltros(planilla({}, { nroCmp: 2 }), null)).toEqual({ todas: 2, faltan: 0, revisar: 0, diferencias: 0 });
+    expect(conteosFiltros(planilla({}, { nroCmp: 2 }), null)).toEqual({ todas: 2, faltan: 0, duplicadas: 0, diferencias: 0, revisar: 0, sinqr: 0 });
   });
 });
 
@@ -505,8 +505,12 @@ describe("datos de las barras de título (13.4)", () => {
 
   it("lo ya cargado: 'Opcional' hasta que hay registro", () => {
     expect(metaRegistro(null)).toBe("Opcional");
-    expect(metaRegistro(6)).toBe("6 registros");
-    expect(metaRegistro(1)).toBe("1 registro");
+    expect(metaRegistro(6)).toBe("6 líneas");
+    expect(metaRegistro(1)).toBe("1 línea");
+    // Con claves repetidas las líneas y los comprobantes son números distintos: se dicen los dos, en un solo lugar y siempre «líneas».
+    expect(metaRegistro(16, 15)).toBe("16 líneas (15 comprobantes)");
+    expect(metaRegistro(2, 1)).toBe("2 líneas (1 comprobante)");
+    expect(metaRegistro(6, 6)).toBe("6 líneas");
   });
 
   it("resultado: vacío, sin registro, cuánto falta y cero", () => {
@@ -519,8 +523,9 @@ describe("datos de las barras de título (13.4)", () => {
 
   it("planilla: el total y, con filtro, 'N de M'", () => {
     expect(metaPlanilla(0, 0)).toBe("");
-    expect(metaPlanilla(11, 11)).toBe("11 comprobantes");
-    expect(metaPlanilla(1, 1)).toBe("1 comprobante");
+    // Sin filtro el número ya está en «Todas 11»: un número, un lugar (regla 21).
+    expect(metaPlanilla(11, 11)).toBe("");
+    expect(metaPlanilla(1, 1)).toBe("");
     expect(metaPlanilla(2, 11)).toBe("2 de 11");
     expect(metaPlanilla(0, 11)).toBe("0 de 11");
   });

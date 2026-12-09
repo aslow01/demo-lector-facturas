@@ -169,6 +169,9 @@ async function textosDePdf(archivo: File): Promise<string[]> {
     disableFontFace: true,
     useSystemFonts: false,
     maxImageSize: PIXELES_MAXIMOS_IMAGEN_PDF,
+    // 0 = solo errores. Con `useSystemFonts: false` pdf.js avisa por consola que no tiene `standardFontDataUrl` aun con un PDF sano (el texto no se dibuja: solo se lee el QR);
+    // ese aviso no es de la persona ni accionable, y ahoga a los que sí lo son.
+    verbosity: 0,
   };
   const tarea = pdfjs.getDocument(opciones);
 

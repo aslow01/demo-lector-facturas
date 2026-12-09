@@ -33,9 +33,23 @@ function armar(total: number, cancelarAl?: { archivo: number; momento: "antes-de
 }
 
 describe("procesarLote", () => {
+  it("cuenta los archivos que no se pudieron leer, aparte de los que se procesaron", async () => {
+    const r = await procesarLote(archivos(3), {
+      cancelado: () => false,
+      alIniciar: () => {},
+      leer: async (a) => {
+        if (a.name !== "f2.png") throw new Error("no admitido");
+        return a.name;
+      },
+      agregar: () => 1,
+      ceder: async () => {},
+    });
+    expect(r).toEqual({ procesados: 3, agregadas: 3, cancelado: false, sinLeer: 2 });
+  });
+
   it("sin cancelar procesa todo y cuenta las filas agregadas", async () => {
     const { resultado, filas } = armar(3);
-    expect(await resultado).toEqual({ procesados: 3, agregadas: 3, cancelado: false });
+    expect(await resultado).toEqual({ procesados: 3, agregadas: 3, cancelado: false, sinLeer: 0 });
     expect(filas).toEqual(["f1.png", "f2.png", "f3.png"]);
   });
 
@@ -54,7 +68,7 @@ describe("procesarLote", () => {
       },
       ceder: async () => {},
     });
-    expect(r).toEqual({ procesados: 2, agregadas: 2, cancelado: false });
+    expect(r).toEqual({ procesados: 2, agregadas: 2, cancelado: false, sinLeer: 1 });
     expect(recibidas[0]?.ok).toBe(false);
     expect(recibidas[1]).toEqual({ ok: true, valor: "f2.png" });
   });
@@ -62,14 +76,14 @@ describe("procesarLote", () => {
   it("si se cancela antes de empezar un archivo, no se lee ni ese ni los que siguen", async () => {
     const { resultado, filas, iniciados } = armar(5, { archivo: 3, momento: "despues-de-agregar" });
     // filas.length === 3 cancela justo después de agregar el tercero
-    expect(await resultado).toEqual({ procesados: 3, agregadas: 3, cancelado: true });
+    expect(await resultado).toEqual({ procesados: 3, agregadas: 3, cancelado: true, sinLeer: 0 });
     expect(filas).toHaveLength(3);
     expect(iniciados).toEqual(["f1.png", "f2.png", "f3.png"]);
   });
 
   it("si se cancela mientras se lee un archivo, su resultado se descarta (no repuebla la planilla)", async () => {
     const { resultado, filas } = armar(4, { archivo: 2, momento: "durante-la-lectura" });
-    expect(await resultado).toEqual({ procesados: 1, agregadas: 1, cancelado: true });
+    expect(await resultado).toEqual({ procesados: 1, agregadas: 1, cancelado: true, sinLeer: 0 });
     expect(filas).toEqual(["f1.png"]);
   });
 
@@ -83,7 +97,7 @@ describe("procesarLote", () => {
       agregar: () => 1,
       ceder: async () => {},
     });
-    expect(await lote).toEqual({ procesados: 0, agregadas: 0, cancelado: true });
+    expect(await lote).toEqual({ procesados: 0, agregadas: 0, cancelado: true, sinLeer: 0 });
   });
 
   it("las filas agregadas nunca son negativas, aunque la planilla se haya vaciado y vuelto a llenar a mitad", async () => {
@@ -100,8 +114,19 @@ describe("textoFinalLote", () => {
     expect(textoFinalLote({ procesados: 1, agregadas: 1, cancelado: false })).toBe("Listo: 1 archivo procesado, 1 fila agregada.");
     expect(textoFinalLote({ procesados: 2, agregadas: 0, cancelado: false })).toBe("Listo: 2 archivos procesados, 0 filas agregadas.");
   });
+  it("con archivos que no se pudieron leer, lo dice: la tilde de «Listo» no alcanza (formato, vacío o más de 15 MB)", () => {
+    expect(textoFinalLote({ procesados: 1, agregadas: 1, cancelado: false, sinLeer: 1 })).toBe(
+      "Terminó, pero no se pudo leer 1 archivo de 1: el motivo está en su fila de la planilla. 1 fila agregada.",
+    );
+    expect(textoFinalLote({ procesados: 5, agregadas: 5, cancelado: false, sinLeer: 2 })).toBe(
+      "Terminó, pero no se pudieron leer 2 archivos de 5: el motivo está en su fila de la planilla. 5 filas agregadas.",
+    );
+  });
+  it("con sinLeer en cero (o sin el dato), el texto es el de siempre", () => {
+    expect(textoFinalLote({ procesados: 2, agregadas: 2, cancelado: false, sinLeer: 0 })).toBe("Listo: 2 archivos procesados, 2 filas agregadas.");
+  });
   it("cancelado: no cuenta filas ni habla de un total que ya no existe", () => {
-    const t = textoFinalLote({ procesados: 2, agregadas: 2, cancelado: true });
+    const t = textoFinalLote({ procesados: 2, agregadas: 2, cancelado: true, sinLeer: 0 });
     expect(t).toBe("Lectura cancelada: la planilla se vació antes de terminar.");
     expect(t).not.toMatch(/-\d/);
   });

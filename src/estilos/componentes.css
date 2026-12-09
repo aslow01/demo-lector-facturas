@@ -1,6 +1,11 @@
-/* Componentes compartidos: botones, etiquetas de estado, tarjetas, mensajes, desplegables, campos. */
+/* Componentes base en «Pie de rey» (la especificación de la interfaz, 14.5, T8): botones, etiquetas de estado e insignia de control, filtros con conteo, campos con error, zona de carga,
+   mensajes y avisos, detalles plegables y la confirmación en dos pasos. Densidad compacta única. Son las clases de hoy (14.13): ninguna se renombra.
+   Todo sale de los tokens del sistema (`sistema/tokens.css`): acá no hay colores ni medidas sueltas, ni consultas de esquema de color (14.2, regla 11).
+   Lo que queda en otras hojas es el lugar de cada pieza (dónde va, cómo se acomoda): `carga.css` (`.zona-fila`), `planilla.css` (la grilla del panel de edición) y `marco.css`. */
 
-/* ---------- Tonos de estado: una sola definición, la usan etiquetas, franjas y mensajes ---------- */
+/* ---------- Tonos de estado: una sola definición, la usan etiquetas, franjas, mensajes y detalles ----------
+   Cada tono trae su texto (`-t`), su fondo (`-f`) y su marca (`-r`). El color nunca va solo: lo acompañan la palabra y la forma del ícono. Los nombres de esta demo
+   (ok, pendiente, revisar, diferencia, neutro, y los de mensaje: aviso, error) se apoyan en los alias de tono del sistema. */
 [data-tono="ok"] {
   --tono-t: var(--c-ok-t);
   --tono-f: var(--c-ok-f);
@@ -29,194 +34,685 @@
   --tono-r: var(--c-neutro-r);
 }
 
-/* ---------- Botones ---------- */
+/* ---------- Botones (14.5.1) ----------
+   El botón lee cuatro propiedades privadas (`--_fondo`, `--_texto`, `--_borde`, `--_hover`) que cada variante cambia: primario de tinta por defecto, secundario, de peligro,
+   pleno. Alto 36 px (44 por debajo de 64 rem: `--alto-control`), borde de 1,5 px, esquina de 2 px, sombra dura de 2 px; pulsado baja 2 px. */
 .boton {
+  --icono-tam: 1.125rem;
+  --_fondo: var(--c-tinta);
+  --_texto: var(--c-sobre-tinta);
+  --_borde: var(--c-tinta-borde);
+  --_hover: var(--c-tinta-hover);
+  --_sombra: 2px;
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--e-2);
-  min-height: 2.75rem;
-  padding: 0 var(--e-4);
-  border: 1px solid transparent;
-  border-radius: var(--r-2);
-  background: var(--c-acento);
-  color: var(--c-acento-texto);
+  min-height: var(--alto-control);
+  min-width: min-content; /* con `overflow` distinto de visible el mínimo automático es 0: en una fila que reparte el ancho el texto se cortaba con la letra agrandada */
+  padding: 0 0.875rem;
+  overflow: hidden; /* solo recorta el cursor de calibre: el anillo de foco y la sombra se dibujan afuera de la caja */
+  border: var(--b-control) solid var(--_borde);
+  border-radius: var(--r-1);
+  background: var(--_fondo);
+  box-shadow: 0 var(--_sombra) 0 var(--_borde);
+  color: var(--_texto);
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--m-rapido) var(--m-curva), border-color var(--m-rapido) var(--m-curva);
+  transition:
+    background-color var(--m-rapido) linear,
+    transform var(--m-rapido) linear,
+    box-shadow var(--m-rapido) linear;
+}
+.boton .icono {
+  width: var(--icono-tam);
+  height: var(--icono-tam);
 }
 
-@media (hover: hover) {
-  .boton:hover {
-    background: var(--c-acento-hover);
-  }
-}
-
-.boton:active {
-  transform: translateY(1px);
-}
-
-.boton-grande {
-  min-height: 3rem;
-  padding: 0 var(--e-5);
-  font-size: 1.0625rem;
-}
-
+/* Secundario: hoja con borde de tinta. */
 .boton-secundario {
-  background: var(--c-superficie);
-  border-color: var(--c-borde-fuerte);
-  color: var(--c-texto);
+  --_fondo: var(--c-hoja);
+  --_texto: var(--c-tinta);
+  --_borde: var(--c-tinta);
+  --_hover: var(--c-papel-2);
 }
 
+/* Pleno (la «Acción del día» cuando destraba la regla). Es el único botón con el campo cobalto y lo viste T11; acá solo queda su aspecto base. */
+.boton-pleno {
+  --_fondo: var(--c-pleno);
+  --_texto: var(--c-sobre-pleno);
+  --_borde: var(--c-pleno-borde);
+  --_hover: var(--c-pleno-hover);
+}
+
+/* Peligro de contorno: hoja, texto y borde en el crítico; con el cursor encima, su fondo suave. El relleno rojo con texto blanco no llega a 4,5:1 de noche. */
+.boton-peligro,
+.boton-vaciar {
+  --_fondo: var(--c-hoja);
+  --_texto: var(--c-crit);
+  --_borde: var(--c-crit);
+  --_hover: var(--c-crit-fondo);
+}
+
+/* Tamaños: chico (acciones de renglón, 28 px y 40 por debajo de 64 rem) y grande (52 px). */
+.boton-chico {
+  min-height: 1.75rem;
+  padding: 0 var(--e-3);
+  font-size: 0.8125rem;
+}
+@media (max-width: 63.99rem) {
+  .boton-chico {
+    min-height: 2.5rem;
+  }
+}
+.boton-grande {
+  --_sombra: 3px;
+  min-height: 3.25rem;
+  padding: 0 var(--e-5);
+  font-size: 1rem;
+}
+
+/* Cursor de calibre: una línea de 1,5 px cruza el botón de izquierda a derecha una vez por entrada del puntero. Solo `transform` y `opacity`. Decorativo: no lleva texto ni
+   recibe el puntero. Es de los botones con relleno (primario, secundario y pleno). */
+.boton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent calc(100% - 1.5px), currentColor calc(100% - 1.5px));
+  opacity: 0;
+  pointer-events: none;
+}
+.boton-peligro::after,
+.boton-vaciar::after {
+  display: none;
+}
+@keyframes calibre {
+  from {
+    opacity: 0.35;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 0.35;
+    transform: translateX(0);
+  }
+}
 @media (hover: hover) {
-  .boton-secundario:hover {
-    background: var(--c-superficie-2);
+  .boton:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--_hover);
+  }
+  .boton:hover:not(:disabled, [aria-disabled="true"])::after {
+    animation: calibre 520ms var(--m-curva-carro) 1;
   }
 }
 
-/* Botón chico de las filas: 44 px de alto como el resto de los objetivos táctiles (accesibilidad m2). */
-.boton-chico {
-  min-height: 2.75rem;
-  padding: 0 var(--e-3);
-  font-size: var(--t-tabla);
+/* Pulsado: baja 2 px y pierde la sombra. */
+.boton:active:not(:disabled, [aria-disabled="true"]) {
+  transform: translateY(2px);
+  box-shadow: none;
 }
 
+/* Alternado (`aria-pressed="true"`, p. ej. «Ver solo estos»): fondo del elegido con borde de tinta por dentro también. Una sola señal más que el borde: la palabra del botón la dice el texto. */
+.boton[aria-pressed="true"] {
+  --_fondo: var(--c-pleno-suave);
+  --_texto: var(--c-tinta);
+  --_borde: var(--c-tinta);
+  --_hover: var(--c-pleno-suave);
+  box-shadow:
+    0 var(--_sombra) 0 var(--_borde),
+    inset 0 0 0 1px var(--_borde);
+}
+
+/* Cargando (`aria-busy="true"`: «Leyendo…», «Copiando…»): igual que el normal de su variante, sin sombra y con el cursor de espera. Sin giro: el texto lo dice. */
+.boton[aria-busy="true"] {
+  box-shadow: none;
+  cursor: progress;
+}
+
+/* Deshabilitado: papel, tinta apagada y sin sombra. Va después de las variantes, si no ellas le ganarían; el botón ocupado conserva su variante. */
 .boton:disabled,
-.boton[aria-disabled="true"] {
+.boton[aria-disabled="true"]:not([aria-busy="true"]) {
+  --_fondo: var(--c-papel-2);
+  --_texto: var(--c-tinta-3);
+  --_borde: var(--c-control);
+  box-shadow: none;
   cursor: not-allowed;
 }
-.boton-secundario:disabled {
-  background: var(--c-superficie);
-  border-color: var(--c-borde);
-  color: var(--c-texto-3);
+
+/* Confirmación en dos pasos (`data-confirmando` lo pone el código al primer clic): pasa a peligro de contorno con el texto del segundo paso y su aviso en `role="status"`.
+   No vence por tiempo (A2): se restablece con Esc, al salir del botón o al tocar fuera. Va después del deshabilitado para ganarle si hiciera falta. */
+.boton[data-confirmando],
+.boton-texto[data-confirmando] {
+  --_fondo: var(--c-crit-fondo);
+  --_texto: var(--c-crit);
+  --_borde: var(--c-crit);
+  --_hover: var(--c-crit-fondo);
+}
+.boton[data-confirmando]::after {
+  display: none;
 }
 
-.boton[aria-busy="true"] .icono-giro {
-  animation: giro 1s linear infinite;
-}
-@keyframes giro {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Confirmación en dos pasos: el primer clic cambia a esta variante. */
-.boton-peligro,
-.boton-secundario.boton-peligro {
-  background: var(--c-diferencia-r);
-  border-color: var(--c-diferencia-r);
-  color: var(--c-peligro-texto);
-}
-@media (hover: hover) {
-  .boton-peligro:hover,
-  .boton-secundario.boton-peligro:hover {
-    background: var(--c-diferencia-t);
-    color: var(--c-superficie);
-  }
-}
-
-/* Botón-enlace: se ve como texto con subrayado. */
-.boton-enlace {
-  display: inline;
-  min-height: 2.75rem;
-  padding: 0;
+/* Texto y enlace: sin fondo, sin borde ni sombra; en el color del enlace, con subrayado de 1 px (2 px con el cursor encima). `.boton-enlace` va dentro de una frase;
+   `.boton-texto` es un control suelto con su alto táctil. Sin relleno horizontal: empieza en la misma columna que el primario de arriba. */
+.boton-enlace,
+.boton-texto {
   border: 0;
   background: none;
-  color: var(--c-acento);
-  font-weight: 500;
+  color: var(--c-pleno-texto);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
 }
+.boton-enlace {
+  display: inline;
+  padding: 0;
+}
+.boton-texto {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  padding: 0;
+}
+/* Los botones-enlace que no van dentro de una frase (los «Probar solo con…» de Carga y de Pagos, el enlace de descarga y los del pie del cajón) son objetivos de 24 px como mínimo (2.5.8) y de 44 px
+   con puntero táctil (T16, ronda 1: medían 18 px de alto). Los que sí van dentro de una frase quedan en línea: ahí rige la excepción del enlace en el texto. */
+:is(#ejemplos, #registro-ejemplo, #descargar-pdf, #pagos-ejemplo-2, .cajon-pie .boton-enlace) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+@media (pointer: coarse) {
+  :is(#ejemplos, #registro-ejemplo, #descargar-pdf, #pagos-ejemplo-2, .cajon-pie .boton-enlace) {
+    min-height: var(--alto-tactil);
+  }
+}
+/* El anillo de foco no toca la primera letra: sale 4 px dentro del relleno del contenedor, el texto no se mueve. */
+.boton-texto:focus-visible {
+  outline-offset: 0.25rem;
+}
 @media (hover: hover) {
-  .boton-enlace:hover {
+  .boton-enlace:hover,
+  .boton-texto:hover {
     text-decoration-thickness: 2px;
   }
 }
-
-/* Botón de texto (acciones menores dentro de una ventana, p. ej. "Quitar registro"): sin borde ni relleno hasta el hover. */
-.boton-texto {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 var(--e-3);
-  border: 0;
-  border-radius: var(--r-2);
-  background: none;
-  color: var(--c-acento);
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .boton-texto:hover {
-    background: var(--c-ventana-control-hover);
-  }
-}
 .boton-texto:active {
-  transform: translateY(1px);
+  transform: none;
+}
+.boton-enlace:disabled,
+.boton-texto:disabled {
+  color: var(--c-tinta-3);
+  cursor: not-allowed;
+}
+.boton-texto[data-confirmando] {
+  padding: 0 var(--e-3);
+  border: var(--b-control) solid var(--_borde);
+  border-radius: var(--r-1);
+  background: var(--_fondo);
+  color: var(--_texto);
+  text-decoration: none;
 }
 
-/* ---------- Etiqueta de estado (rectángulo con ícono de forma distinta; el color nunca va solo) ---------- */
+/* ---------- Etiqueta de estado en palabras (14.5.2) ----------
+   22 px, técnica de 12 px en mayúsculas, el ícono de hoy antes de la palabra, texto `-t` sobre fondo `-f`, borde de 1 px y esquinas rectas. No es un control. */
 .etiqueta-estado {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  min-height: 1.5rem;
-  padding: 0 0.5rem;
-  border-radius: var(--r-1);
+  min-height: 1.375rem;
+  padding: 0 0.4375rem;
+  border: 1px solid color-mix(in srgb, var(--tono-t, var(--c-neutro-t)) 40%, transparent);
+  border-radius: 0;
   background: var(--tono-f, var(--c-neutro-f));
   color: var(--tono-t, var(--c-neutro-t));
-  font-size: var(--t-chico);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
   font-weight: 600;
+  letter-spacing: 0.04em;
   line-height: 1.2;
+  text-transform: uppercase;
   vertical-align: middle;
-  /* Un solo renglón: las columnas se dimensionan para que la etiqueta entre entera. */
+  /* Un solo renglón: las columnas se dimensionan para que la etiqueta entre entera (en las tarjetas del celular puede pasar a dos). */
   white-space: nowrap;
 }
 .etiqueta-estado .icono {
   width: 0.875rem;
   height: 0.875rem;
 }
-.etiqueta-estado.etiqueta-editada,
-.etiqueta-estado[data-variante="editada"] {
-  box-shadow: inset 0 0 0 1px var(--c-borde-fuerte);
+
+/* ---------- Insignia de control (14.5.3): columna «Lectura» y cajón ----------
+   La misma anatomía, en minúsculas y sin borde: «1 error» (crítico, rombo), «2 avisos» (atención, triángulo). «Leída» es solo texto apagado, sin fondo. */
+.etiqueta-control {
+  border-color: transparent;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.lectura-ok {
+  color: var(--c-tinta-3);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 600;
 }
 
-/* ---------- Tarjeta (fuera de las ventanas; dentro de una ventana no hay tarjetas con borde y sombra) ---------- */
-.ventana .tarjeta {
+/* ---------- Filtros con conteo (14.5.4) ----------
+   Cajas separadas de 36 px (44 por debajo de 64 rem), 6 px entre sí. El `input` de radio cubre la caja sin verse: recibe el clic y el foco, y el anillo se dibuja en la `label`.
+   La leyenda («Mostrar en la planilla») queda para los lectores de pantalla: es el nombre del grupo. */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%; /* un `fieldset` mide lo que mide su contenido: sin tope no se achicaba en una columna angosta */
+  margin: 0;
   padding: 0;
-  background: none;
   border: 0;
-  border-radius: 0;
-  box-shadow: none;
 }
-.tarjeta {
-  background: var(--c-superficie);
-  border: 1px solid var(--c-borde);
-  border-radius: var(--r-3);
-  box-shadow: var(--s-1);
-  padding: var(--e-4);
+.filtros legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-@media (min-width: 40rem) {
-  .tarjeta {
-    padding: var(--e-5);
+.filtro-opcion {
+  position: relative;
+  flex: none;
+}
+.filtro-opcion input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.filtro-opcion label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--alto-control);
+  padding: 0 var(--e-3);
+  border: var(--b-control) solid var(--c-control);
+  border-radius: var(--r-1);
+  background: var(--c-hoja);
+  color: var(--c-tinta-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.conteo {
+  color: var(--c-tinta-3);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+@media (hover: hover) {
+  .filtro-opcion input:not(:checked):hover + label {
+    border-color: var(--c-tinta);
+    background: var(--c-papel-2);
+    color: var(--c-tinta);
+  }
+}
+/* Elegido: campo pleno con su texto; el conteo y la muestra de trama siguen legibles sobre el pleno. */
+.filtro-opcion input:checked + label {
+  border-color: var(--c-pleno);
+  background: var(--c-pleno);
+  color: var(--c-sobre-pleno);
+}
+.filtro-opcion input:checked + label .conteo {
+  color: var(--c-sobre-pleno-2);
+}
+/* Foco: el anillo general, también en el elegido. */
+.filtro-opcion input:focus-visible + label {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--c-foco);
+  outline-offset: 2px;
+}
+/* Conteo en cero (`data-cero`): igual que el normal, el 0 se muestra y no se deshabilita. */
+
+/* Con poco lugar (menos de 45 rem del contenedor) la fila se desplaza en horizontal, sin barra visible, con un desvanecido de 24 px a la derecha que avisa que hay más (decorativo).
+   El relleno de la derecha deja el último filtro fuera del desvanecido al llegar al final, y el de arriba y abajo no recorta el anillo de foco. */
+@container (max-width: 44.99rem) {
+  .filtros {
+    flex-wrap: nowrap;
+    padding: 0.25rem 1.5rem 0.25rem 0.25rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - 1.5rem), transparent);
+  }
+  .filtros::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* En un celular (menos de 30 rem) los filtros no se desplazan: pasan a otro renglón y se ven todos (1.4.10, reflujo: una fila que se corta a la derecha obliga a descubrir con el dedo lo que no se ve).
+   Entre 30 y 45 rem, donde casi todos entran, queda el desplazamiento con su desvanecido. */
+@container (max-width: 29.99rem) {
+  .filtros {
+    flex-wrap: wrap;
+    padding: 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  /* Con el texto muy agrandado ni una etiqueta entra en una línea de la ficha: puede partirse en dos renglones (1.4.4). */
+  .filtro-opcion {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .filtro-opcion label {
+    white-space: normal;
   }
 }
 
-/* ---------- Mensajes de estado (role="status"). Vacíos no dejan hueco. ---------- */
+/* ---------- Campos (14.5.5) ----------
+   Control de 36 px (44 por debajo de 64 rem y con 16 px de letra, para que iOS no haga zoom), borde `--c-control`, rótulo de 13 px y ayuda de 13 px. */
+textarea,
+input[type="text"],
+input[type="date"],
+input[type="number"],
+select {
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: 0.375rem 0.625rem;
+  border: var(--b-control) solid var(--c-control);
+  border-radius: var(--r-1);
+  background: var(--c-hoja);
+  color: var(--c-tinta);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+@media (min-width: 64rem) {
+  textarea,
+  input[type="text"],
+  input[type="date"],
+  input[type="number"],
+  select {
+    font-size: 0.875rem;
+  }
+}
+textarea {
+  resize: vertical;
+  font-family: var(--t-mono);
+  font-size: var(--t-chico);
+}
+textarea::placeholder,
+input::placeholder {
+  color: var(--c-tinta-3);
+  opacity: 1;
+}
+@media (hover: hover) {
+  textarea:hover,
+  input[type="text"]:hover,
+  input[type="date"]:hover,
+  input[type="number"]:hover,
+  select:hover {
+    border-color: var(--c-tinta-2);
+  }
+}
+textarea:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  border-color: var(--c-tinta);
+}
+textarea:disabled,
+input:disabled,
+select:disabled {
+  background: var(--c-papel-2);
+  color: var(--c-tinta-3);
+  cursor: not-allowed;
+}
+/* Error (`aria-invalid="true"`): borde y barra interior de 3 px en la marca crítica, además del mensaje con su ícono. Se escribe con el tipo de campo para ganarle a los
+   selectores de arriba, y el cursor encima no la apaga. */
+textarea[aria-invalid="true"],
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"]:hover,
+input[type][aria-invalid="true"]:hover,
+select[aria-invalid="true"]:hover,
+input[type][aria-invalid="true"]:focus-visible {
+  border-color: var(--c-crit-marca);
+  box-shadow: inset 3px 0 0 var(--c-crit-marca);
+}
+
+/* Las partes del campo. La grilla donde se acomodan es del panel de edición (`planilla.css`). */
+.campo-etiqueta {
+  color: var(--c-tinta-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.campo-ayuda {
+  color: var(--c-tinta-3);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.entrada-mono,
+.mono {
+  font-family: var(--t-mono);
+  font-size: var(--t-chico);
+}
+/* Editado a mano: franja interna de 3 px, además del texto «Editado» (`.campo-editado`). */
+.entrada.editada {
+  box-shadow: inset 3px 0 0 var(--c-tinta);
+}
+.campo-editado {
+  color: var(--c-pleno-texto);
+  font-family: var(--t-mono);
+  font-size: var(--t-rotulo);
+  font-weight: 600;
+}
+.error-campo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--c-crit);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.error-campo .icono {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: 0.125rem;
+}
+
+/* ---------- Zona de carga (14.5.6): archivos, CSV del registro y CSV del extracto ----------
+   Hoja con borde punteado de 1,5 px en `--c-control` (par 49), ícono de 20 px, título de 15 px, ayuda de 13 px. Estados (`data-estado`): vacia, arrastrando, procesando,
+   con-datos y error. El `input` cubre la zona sin verse y recibe el clic, el arrastre y el foco. */
+.zona {
+  position: relative;
+  display: flex;
+  min-height: 6rem;
+  border: var(--b-control) dashed var(--c-control);
+  border-radius: var(--r-0);
+  background: var(--c-hoja);
+  transition: background-color var(--m-rapido) linear;
+}
+@media (min-width: 40rem) {
+  .zona,
+  .zona-registro {
+    min-height: 7.5rem;
+  }
+}
+.zona-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.zona-etiqueta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-width: 0;
+  padding: var(--e-4);
+  text-align: center;
+}
+.zona-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  max-width: 100%;
+  min-width: 0;
+}
+.zona-titulo {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.zona-ayuda {
+  color: var(--c-tinta-2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.zona-icono {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--c-tinta);
+}
+.zona-icono-ok,
+.zona-accion,
+.zona-progreso {
+  display: none;
+}
+@media (hover: hover) {
+  .zona:hover {
+    border-color: var(--c-tinta);
+    background: var(--c-papel-2);
+  }
+}
+.zona:has(.zona-input:focus-visible) {
+  border-color: var(--c-tinta);
+  outline: 3px solid var(--c-foco);
+  outline-offset: 2px;
+}
+
+/* Arrastrando encima: borde sólido de 2 px y fondo del campo elegido (pares 50 y 51). */
+.zona[data-estado="arrastrando"] {
+  border: 2px solid var(--c-pleno-texto);
+  background: var(--c-pleno-suave);
+}
+
+/* Leyendo: la zona se queda y aparece el avance. Es un `progress` nativo determinado: sin barra animada ni brillo. */
+.zona[data-estado="procesando"] {
+  border-style: solid;
+}
+.zona[data-estado="procesando"] .zona-icono-subir {
+  display: none;
+}
+.zona[data-estado="procesando"] .zona-progreso {
+  display: block;
+  width: min(100%, 20rem);
+}
+.zona[data-estado="procesando"] .zona-ayuda {
+  overflow: hidden;
+  font-family: var(--t-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Con datos: la zona se reduce a un renglón de 44 px con la marca de verificación, lo cargado y la acción para agregar o cambiar. */
+.zona[data-estado="con-datos"] {
+  min-height: 2.75rem;
+  border-style: solid;
+}
+.zona[data-estado="con-datos"] .zona-etiqueta {
+  flex-direction: row;
+  flex-wrap: wrap; /* en pantallas angostas la acción baja de renglón en vez de partir el texto */
+  justify-content: flex-start;
+  gap: var(--e-1) var(--e-3);
+  min-height: 2.75rem;
+  padding: var(--e-1) var(--e-4);
+  text-align: left;
+}
+.zona[data-estado="con-datos"] .zona-icono-subir,
+.zona[data-estado="con-datos"] .zona-ayuda {
+  display: none;
+}
+.zona[data-estado="con-datos"] .zona-icono-ok {
+  display: block;
+  color: var(--c-ok);
+}
+.zona[data-estado="con-datos"] .zona-texto {
+  flex: 1 1 9rem;
+}
+.zona[data-estado="con-datos"] .zona-accion {
+  display: inline;
+  color: var(--c-pleno-texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/* Error (archivo inválido, demasiado grande, CSV ilegible): la zona conserva su aspecto; la marca crítica en el borde y el texto con su ícono dicen qué hacer. */
+.zona[data-estado="error"] {
+  border-color: var(--c-crit-marca);
+}
+.zona[data-estado="error"] .zona-ayuda {
+  color: var(--c-crit);
+  font-weight: 600;
+}
+
+/* Progreso de lectura (14.5.9): 8 px de alto, esquinas rectas, ancho `min(100%, 20rem)`. */
+progress {
+  appearance: none;
+  height: 0.5rem;
+  border: 1px solid var(--c-control);
+  border-radius: 0;
+  background: var(--c-hoja);
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: var(--c-hoja);
+}
+progress::-webkit-progress-value {
+  background: var(--c-tinta);
+}
+progress::-moz-progress-bar {
+  background: var(--c-tinta);
+}
+
+/* ---------- Mensajes y avisos (14.5.7) ---------- */
+
+/* Mensaje de ficha (las regiones `role="status"`: `#mensajes`, `#mensajes-registro`, `#mensajes-pagos`). Vacío mide 0 y no usa `hidden`: tiene que existir siempre para que se anuncie.
+   El filete y el fondo del renglón son de la barra de estado de la ficha. Un ícono por tono: info (círculo), ok (verificación), aviso (triángulo), error (rombo). */
 .mensajes {
   min-height: 0;
-  font-size: var(--t-chico);
+  color: var(--c-tinta-2);
+  font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.4;
-  color: var(--c-texto-2);
 }
 .mensajes:not(:empty) {
   display: flex;
@@ -224,53 +720,182 @@
   gap: 0.5rem;
 }
 .mensajes[data-tono="ok"] {
-  color: var(--c-ok-t);
+  color: var(--c-ok);
 }
 .mensajes[data-tono="aviso"] {
-  color: var(--c-revisar-t);
+  color: var(--c-aten);
 }
 .mensajes[data-tono="error"] {
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--r-2);
-  background: var(--c-diferencia-f);
-  color: var(--c-diferencia-t);
+  color: var(--c-crit);
+  font-weight: 600;
 }
-.mensajes[data-tono="ok"]:not(:empty)::before,
-.mensajes[data-tono="aviso"]:not(:empty)::before,
-.mensajes[data-tono="error"]:not(:empty)::before {
+.mensajes[data-tono]:not(:empty)::before {
   content: "";
   flex: none;
   width: 1rem;
   height: 1rem;
   margin-top: 0.125rem;
   background: currentColor;
-  mask: var(--icono-mensaje) center / contain no-repeat;
   -webkit-mask: var(--icono-mensaje) center / contain no-repeat;
+  mask: var(--icono-mensaje) center / contain no-repeat;
+}
+.mensajes[data-tono="info"] {
+  --icono-mensaje: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 11v5'/%3E%3Cpath d='M12 7.8h.01'/%3E%3C/svg%3E");
 }
 .mensajes[data-tono="ok"] {
   --icono-mensaje: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
 }
-.mensajes[data-tono="aviso"],
-.mensajes[data-tono="error"] {
+.mensajes[data-tono="aviso"] {
   --icono-mensaje: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4L21.5 20h-19z'/%3E%3Cpath d='M12 10v4'/%3E%3Cpath d='M12 17.2h.01'/%3E%3C/svg%3E");
 }
+.mensajes[data-tono="error"] {
+  --icono-mensaje: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 9-9 9-9-9z'/%3E%3Cpath d='M12 8.5v4'/%3E%3Cpath d='M12 15.6h.01'/%3E%3C/svg%3E");
+}
 
-/* ---------- Desplegables <details> ---------- */
-.desplegable > summary {
+/* Aviso efímero (`role="status"`, uno para toda la página): anuncia lo que hace la llamada, la escena, el portapapeles y la dirección corregida. Renglón de 44 px, hoja con borde
+   de 1,5 px en tinta. Vacío no ocupa lugar (sigue en el árbol para anunciar). Dónde va (sobre la barra inferior o arriba a la derecha) lo decide el marco. */
+.aviso-efimero {
   display: flex;
   align-items: center;
   gap: var(--e-2);
   min-height: 2.75rem;
-  color: var(--c-texto);
+  padding: 0 var(--e-4);
+  border: var(--b-control) solid var(--c-tinta);
+  background: var(--c-hoja);
+  color: var(--c-tinta);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.aviso-efimero:empty {
+  min-height: 0;
+  padding: 0;
+  border-width: 0;
+  overflow: hidden;
+}
+
+/* Nota que se oculta sola cuando está vacía (los avisos de conciliación). */
+.aviso-planilla:empty {
+  display: none;
+}
+
+/* Control del comprobante, resumen sobre la tabla: una línea; solo el ícono lleva el tono (en orden, solo avisos, errores). El botón de la derecha deja ver solo los
+   comprobantes con observaciones. */
+.control-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2) var(--e-4);
+  padding: var(--e-2) var(--e-4);
+  border-bottom: 1px solid var(--c-filete);
+}
+.control-texto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-2);
+  min-width: 0;
+  color: var(--c-tinta-2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.control-texto strong {
+  color: var(--c-tinta);
+  font-weight: 600;
+}
+.control-resumen[data-tono="ok"] .control-texto strong {
+  color: var(--c-tinta-2);
+  font-weight: 500;
+}
+.control-icono {
+  display: inline-flex;
+  flex: none;
+  margin-top: 0.1875rem;
+  color: var(--tono-t);
+}
+.control-icono .icono {
+  width: 1rem;
+  height: 1rem;
+}
+.control-detalle:not(:empty)::before {
+  content: "· ";
+}
+@media (max-width: 39.99rem) {
+  .control-resumen .boton {
+    flex: 1 1 100%;
+  }
+}
+
+/* Control del comprobante, detalle al abrir la fila (antes de los campos). */
+.edicion-control {
+  margin-bottom: var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  border: 1px solid var(--c-filete-medio);
+  border-radius: var(--r-0);
+  background: var(--c-hoja);
+}
+.edicion-control-titulo {
+  margin: 0 0 var(--e-2);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.control-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.control-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--e-2);
+}
+.control-tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--c-crit);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.control-lista li[data-severidad="aviso"] .control-tipo {
+  color: var(--c-aten);
+}
+.control-tipo .icono {
+  width: 0.875rem;
+  height: 0.875rem;
+  align-self: center;
+}
+.control-mensaje {
+  flex: 1 1 14rem;
+  min-width: 0;
+  color: var(--c-tinta);
+}
+
+/* ---------- Detalles plegables (14.5.12): `details.desplegable` y `.ver-tabla` ----------
+   Resumen de 36 px (44 por debajo de 64 rem) con la flecha que gira 90° en 160 ms; texto de 13 px y peso 600 en el color del enlace; el cuerpo lleva un filete a la izquierda. */
+.desplegable > summary,
+.ver-tabla > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--alto-control);
+  color: var(--c-pleno-texto);
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   list-style: none;
 }
-.desplegable > summary::-webkit-details-marker {
+.desplegable > summary::-webkit-details-marker,
+.ver-tabla > summary::-webkit-details-marker {
   display: none;
 }
 @media (hover: hover) {
-  .desplegable > summary:hover {
+  .desplegable > summary:hover,
+  .ver-tabla > summary:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -278,20 +903,23 @@
 .icono-chevron {
   width: 1rem;
   height: 1rem;
-  color: var(--c-texto-2);
-  transition: transform var(--m-rapido) var(--m-curva);
+  color: var(--c-tinta-2);
+  transition: transform var(--m-medio) var(--m-curva);
 }
-.desplegable[open] > summary .icono-chevron {
+.desplegable[open] > summary .icono-chevron,
+.ver-tabla[open] > summary .icono-chevron {
   transform: rotate(90deg);
 }
 .desplegable-cuerpo {
   display: flex;
   flex-direction: column;
   gap: var(--e-3);
-  padding: var(--e-2) 0 var(--e-3);
-  font-size: var(--t-chico);
-  color: var(--c-texto-2);
   max-width: 62ch;
+  margin-left: 0.5rem;
+  padding: var(--e-2) 0 var(--e-3) var(--e-3);
+  border-left: 1px solid var(--c-filete-medio);
+  color: var(--c-tinta-2);
+  font-size: 0.8125rem;
 }
 .desplegable-cuerpo ul {
   display: flex;
@@ -301,69 +929,88 @@
   list-style: disc;
 }
 .desplegable-cuerpo strong {
-  color: var(--c-texto);
+  color: var(--c-tinta);
 }
 
-/* ---------- Campos ---------- */
-textarea,
-input[type="text"],
-input[type="date"],
-input[type="number"],
-select {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--c-borde-fuerte);
-  border-radius: var(--r-2);
-  background: var(--c-superficie);
-  color: var(--c-texto);
+/* ---------- Vacío (14.5.11) ----------
+   Borde punteado de 1 px en `--c-control` sobre hoja, título en cartel a 78 % de 24 px, una frase y la acción que sigue. Sin ilustración. */
+.vacio-pieza {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-3);
+  padding: var(--e-5);
+  border: 1px dashed var(--c-control);
+  background: var(--c-hoja);
+  color: var(--c-tinta-2);
 }
-textarea {
-  resize: vertical;
-  font-family: var(--t-mono);
-  font-size: var(--t-chico);
+.vacio-pieza :is(h2, h3, .vacio-titulo) {
+  color: var(--c-tinta);
+  font-family: var(--t-familia-titulo);
+  font-size: var(--t-h2);
+  font-stretch: var(--t-ancho-titulo);
+  font-weight: var(--t-peso-cartel);
+  line-height: 1.05;
 }
-@media (hover: hover) {
-  textarea:hover,
-  input[type="text"]:hover,
-  input[type="date"]:hover,
-  input[type="number"]:hover,
-  select:hover {
-    border-color: var(--c-texto-2);
+.vacio-pieza p {
+  max-width: 40ch;
+}
+@media (max-width: 39.99rem) {
+  .vacio-pieza .boton {
+    width: 100%;
   }
 }
-textarea::placeholder {
-  color: var(--c-texto-3);
-}
-/* Campo con un valor inválido: borde de 2 px en el tono de error (además del mensaje con ícono). Se escribe con el tipo de campo para
-   ganarle a los selectores de arriba, y el :hover no lo apaga. */
-textarea[aria-invalid="true"],
-input[aria-invalid="true"],
-select[aria-invalid="true"],
-textarea[aria-invalid="true"]:hover,
-input[type][aria-invalid="true"]:hover,
-select[aria-invalid="true"]:hover {
-  border: 2px solid var(--c-diferencia-r);
-}
 
-progress {
-  appearance: none;
-  height: 6px;
-  border: 0;
-  border-radius: var(--r-1);
-  background: var(--c-borde);
-  overflow: hidden;
-}
-progress::-webkit-progress-bar {
-  background: var(--c-borde);
-}
-progress::-webkit-progress-value {
-  background: var(--c-acento);
-}
-progress::-moz-progress-bar {
-  background: var(--c-acento);
-}
-
-.boton-enlace {
-  text-align: left;
+/* ---------- Colores forzados (contraste alto de Windows) ----------
+   Los colores de autor se reemplazan por los del sistema; cada pieza conserva su borde y su palabra, y el elegido de los filtros se ve con `Highlight`. */
+@media (forced-colors: active) {
+  .boton {
+    forced-color-adjust: none;
+    background: ButtonFace;
+    border-color: ButtonText;
+    color: ButtonText;
+    box-shadow: none;
+  }
+  .boton:disabled,
+  .boton[aria-disabled="true"]:not([aria-busy="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .boton-enlace,
+  .boton-texto {
+    color: LinkText;
+  }
+  .etiqueta-estado {
+    border-color: CanvasText;
+  }
+  /* Sin `forced-color-adjust: none` el navegador pinta el texto del elegido como bloques sólidos y «Todas 21» queda ilegible (1.4.3 y 1.4.11): con los colores del sistema puestos acá se lee. */
+  .filtro-opcion label {
+    forced-color-adjust: none;
+    background: ButtonFace;
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+  .filtro-opcion input:checked + label {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+  .filtro-opcion input:checked + label .conteo {
+    color: HighlightText;
+  }
+  .zona {
+    border-color: ButtonText;
+  }
+  .zona[data-estado="arrastrando"] {
+    border-color: Highlight;
+  }
+  progress {
+    forced-color-adjust: none;
+    background: Canvas;
+    border-color: ButtonText;
+  }
+  progress::-webkit-progress-value,
+  progress::-moz-progress-bar {
+    background: Highlight;
+  }
 }

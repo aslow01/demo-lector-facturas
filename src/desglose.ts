@@ -66,9 +66,21 @@ export function textoOrigenDesglose(o: OrigenDesglose): string {
     case "manual":
       return "Desglose escrito a mano. Vacíe los cuatro campos para volver al del registro.";
     case "registro":
-      return `Desglose tomado del registro (línea ${o.linea}). Si escribe algo acá, vale lo escrito.`;
+      return `Desglose tomado del registro (línea ${o.linea}). Si escribe algo aquí, vale lo escrito.`;
     case "ninguno":
-      return "Sin desglose: el QR no trae neto, IVA ni vencimiento del CAE. Escríbalos acá, o agregue esas columnas al registro, para controlar el cuadre del total y el vencimiento del CAE.";
+      return "Sin desglose: el QR no trae neto, IVA ni vencimiento del CAE. Escríbalos aquí, o agregue esas columnas al registro, para controlar el cuadre del total y el vencimiento del CAE.";
+  }
+}
+
+/** El estado corto del desglose, para el título de la sección del cajón: «Desglose · del registro (línea 7)», «a mano» o «sin datos». */
+export function estadoDeDesglose(o: OrigenDesglose): string {
+  switch (o.tipo) {
+    case "manual":
+      return "a mano";
+    case "registro":
+      return `del registro (línea ${o.linea})`;
+    case "ninguno":
+      return "sin datos";
   }
 }
 

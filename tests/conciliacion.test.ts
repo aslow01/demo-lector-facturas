@@ -461,10 +461,19 @@ describe("conciliar: casos particulares", () => {
     expect(mostrarConFiltro("diferencias", { tipo: "ya-cargada" }, false)).toBe(false);
   });
 
-  it("ningún filtro muestra la fila con resultado 'duplicada' (cada comprobante cuenta una vez)", () => {
-    for (const filtro of ["faltan", "revisar", "diferencias"] as const) {
+  it("ningún filtro de resultado muestra la fila con resultado 'duplicada' (cada comprobante cuenta una vez); solo el filtro «duplicadas» la muestra", () => {
+    for (const filtro of ["faltan", "revisar", "diferencias", "sinqr"] as const) {
       expect(mostrarConFiltro(filtro, { tipo: "duplicada", original: 1 }, true)).toBe(false);
     }
+    expect(mostrarConFiltro("duplicadas", { tipo: "duplicada", original: 1 }, true)).toBe(true);
+    for (const tipo of ["ya-cargada", "falta", "revisar", "no-conciliable"] as const) expect(mostrarConFiltro("duplicadas", { tipo }, false)).toBe(false);
+    expect(mostrarConFiltro("duplicadas", undefined, false)).toBe(false);
+  });
+
+  it("filtro «sin QR»: solo las filas que no se pueden conciliar (los cinco tipos de la regla tienen filtro)", () => {
+    expect(mostrarConFiltro("sinqr", { tipo: "no-conciliable" }, false)).toBe(true);
+    for (const tipo of ["ya-cargada", "falta", "revisar"] as const) expect(mostrarConFiltro("sinqr", { tipo }, false)).toBe(false);
+    expect(mostrarConFiltro("sinqr", undefined, false)).toBe(false);
   });
 
   it("sin filtro se ve todo, también los duplicados y las filas sin resultado", () => {

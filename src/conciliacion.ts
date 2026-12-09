@@ -634,17 +634,22 @@ export function conciliar(filas: readonly Fila[], registros: readonly Registro[]
   return { porFila, soloEnRegistro };
 }
 
-export type FiltroFilas = "todas" | "faltan" | "revisar" | "diferencias";
+/** Los filtros de la Planilla, uno por cada tipo de la regla de conciliación (falta cargar, duplicadas, mal cargadas, para revisar y sin QR), en el orden de la regla; además de «todas». */
+export const FILTROS_CON_CONTEO = ["faltan", "duplicadas", "diferencias", "revisar", "sinqr"] as const;
+export type FiltroFilas = "todas" | (typeof FILTROS_CON_CONTEO)[number];
 
 /**
  * Qué filas se ven con cada filtro. Con un filtro activo no se muestran los duplicados de la planilla
- * (cada comprobante cuenta una vez); sin filtro se ve todo.
+ * (cada comprobante cuenta una vez), salvo en «duplicadas», que es justamente verlos; sin filtro se ve todo.
  */
 export function mostrarConFiltro(filtro: FiltroFilas, resultado: Resultado | undefined, duplicada: boolean): boolean {
   if (filtro === "todas") return true;
-  if (duplicada || resultado === undefined) return false;
+  if (resultado === undefined) return false;
+  if (filtro === "duplicadas") return duplicada || resultado.tipo === "duplicada";
+  if (duplicada) return false;
   if (filtro === "faltan") return resultado.tipo === "falta";
   if (filtro === "revisar") return resultado.tipo === "revisar";
+  if (filtro === "sinqr") return resultado.tipo === "no-conciliable";
   return resultado.tipo === "otro-importe" || resultado.tipo === "otro-emisor";
 }
 
@@ -680,6 +685,17 @@ export function filasCargadasDosVeces(filas: readonly Fila[], conciliacion: Conc
     if (clave !== null && repetidas.has(clave)) marcadas.add(fila.id);
   }
   return marcadas;
+}
+
+/**
+ * Las líneas del registro donde el sistema trae cargada dos veces ESTA factura (para avisarlo en su cajón: es el riesgo de pagarla dos veces). Vacío si el sistema la tiene una sola vez o
+ * la factura no cruza con ninguna línea. Misma regla que `filasCargadasDosVeces`.
+ */
+export function lineasCargadasDosVeces(fila: Fila, resultado: Resultado | undefined, clavesRepetidas: readonly ClaveRepetida[]): readonly number[] {
+  if (resultado?.tipo !== "ya-cargada" && resultado?.tipo !== "otro-importe" && resultado?.tipo !== "otro-emisor") return [];
+  const clave = claveDuplicado(resultado.tipo === "otro-emisor" ? { ...fila.datos, cuit: resultado.cuitRegistro } : fila.datos);
+  if (clave === null) return [];
+  return clavesRepetidas.find((c) => claveRegistro(c.registro) === clave)?.lineas ?? [];
 }
 
 export function resumenConciliacion(
