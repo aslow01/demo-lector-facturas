@@ -10,6 +10,8 @@ import {
   formatearNumeroCmp,
   motivosDeLectura,
   motivosRevisar,
+  esCodigoMonedaValido,
+  monedaParaTotales,
   nombreTipo,
   normalizarFecha,
   parsearImporteTexto,
@@ -221,5 +223,47 @@ describe("formatearNumeroCmp", () => {
     expect(formatearNumeroCmp(3, 1245)).toBe("0003-00001245");
     expect(formatearNumeroCmp(null, null)).toBe("");
     expect(formatearNumeroCmp(1, null)).toBe("0001-?");
+  });
+});
+
+describe("motivosDeLectura: tipo, numeración y moneda que ARCA no usa (QA M1)", () => {
+  const codigos = (c: Comprobante) => motivosDeLectura(c, HOY).map((m) => m.codigo);
+
+  it("un tipo de comprobante desconocido queda para revisar, con su motivo", () => {
+    expect(motivosDeLectura(valido({ tipoCmp: 999 }), HOY)).toEqual([
+      { codigo: "tipo-desconocido", mensaje: "El tipo de comprobante (999) no es uno de los que usa ARCA." },
+    ]);
+  });
+  it("los tipos de ARCA que la demo no nombra (facturas FCE, recibos, tiques) no se marcan", () => {
+    for (const t of [1, 3, 6, 11, 51, 53, 201, 206, 211, 4, 15, 99]) expect(codigos(valido({ tipoCmp: t })), `tipo ${t}`).toEqual([]);
+  });
+  it("el punto de venta de más de 5 dígitos y el número de más de 8", () => {
+    expect(motivosDeLectura(valido({ ptoVta: 100000 }), HOY)).toEqual([
+      { codigo: "numeracion", mensaje: "El punto de venta tiene más de 5 dígitos." },
+    ]);
+    expect(motivosDeLectura(valido({ nroCmp: 123456789 }), HOY)).toEqual([
+      { codigo: "numeracion", mensaje: "El número de comprobante tiene más de 8 dígitos." },
+    ]);
+    expect(codigos(valido({ ptoVta: 99999, nroCmp: 99999999 }))).toEqual([]);
+  });
+  it("una moneda que no es un código de 3 caracteres queda para revisar; la vacía (campo opcional) no", () => {
+    for (const m of ["<SC", "=CM", "AB", "ABCD", "pes"]) {
+      expect(motivosDeLectura(valido({ moneda: m }), HOY), `moneda ${m}`).toEqual([
+        { codigo: "moneda", mensaje: "La moneda no es un código de ARCA: debe tener 3 letras o números (por ejemplo, PES)." },
+      ]);
+    }
+    for (const m of ["PES", "DOL", "060", "012", ""]) expect(codigos(valido({ moneda: m })), `moneda ${m}`).toEqual([]);
+  });
+});
+
+describe("códigos de moneda", () => {
+  it("esCodigoMonedaValido: exactamente 3 letras mayúsculas o dígitos", () => {
+    expect(["PES", "DOL", "060", "A1B"].every(esCodigoMonedaValido)).toBe(true);
+    expect(["", "PE", "PESO", "<SC", "pes", "P S"].some(esCodigoMonedaValido)).toBe(false);
+  });
+  it("monedaParaTotales: el código válido se conserva y cualquier otra cosa cae en «sin moneda»", () => {
+    expect(monedaParaTotales("DOL")).toBe("DOL");
+    expect(monedaParaTotales("<SC")).toBe("");
+    expect(monedaParaTotales("")).toBe("");
   });
 });

@@ -70,7 +70,8 @@ import {
 import { extractoEjemplo } from "./ejemplos-pagos.ts";
 import { iniciarGuia } from "./guia.ts";
 import { icono } from "./iconos.ts";
-import { ErrorLectura, cancelarLecturas, textosQrDeArchivo } from "./lectura.ts";
+import { ErrorLectura, cancelarLecturas, textosQrDeArchivo, type LecturaArchivo } from "./lectura.ts";
+import { mensajeSinQrEnArchivo } from "./paginas-pdf.ts";
 import { procesarLote, type Lectura } from "./lote.ts";
 import { desplazarA, irA } from "./navegacion.ts";
 import { acomodarNodos } from "./orden-dom.ts";
@@ -1560,7 +1561,7 @@ async function procesarArchivos(archivos: File[], suGeneracion: number): Promise
 }
 
 /** Convierte lo que se leyó de un archivo en una o más filas (o en una fila "sin QR" con el motivo). */
-function agregarLectura(archivo: File, lectura: Lectura<string[]>): void {
+function agregarLectura(archivo: File, lectura: Lectura<LecturaArchivo>): void {
   if (!lectura.ok) {
     const motivo = lectura.error instanceof ErrorLectura ? lectura.error.message : "No se pudo procesar el archivo.";
     agregarComprobante(archivo.name, null, motivo);
@@ -1568,7 +1569,7 @@ function agregarLectura(archivo: File, lectura: Lectura<string[]>): void {
   }
   const leidos: Comprobante[] = [];
   let primerError: ErrorQr | null = null;
-  for (const texto of lectura.valor) {
+  for (const texto of lectura.valor.textos) {
     const r = leerUrlQr(texto);
     if (r instanceof ErrorQr) primerError ??= r;
     else leidos.push(r);
@@ -1578,7 +1579,7 @@ function agregarLectura(archivo: File, lectura: Lectura<string[]>): void {
   } else if (primerError) {
     agregarComprobante(archivo.name, null, `Se encontró un QR, pero no es de ARCA o está incompleto: ${primerError.message}`);
   } else {
-    agregarComprobante(archivo.name, null, "No se encontró ningún QR en el archivo. Si es una foto o un escaneo, pruebe con más resolución (150 ppp o más) o con el PDF original del comprobante.");
+    agregarComprobante(archivo.name, null, mensajeSinQrEnArchivo(lectura.valor.paginas));
   }
 }
 

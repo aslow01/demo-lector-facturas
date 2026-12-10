@@ -3,6 +3,7 @@ import {
   aCodigoMoneda,
   formatearMonto,
   listarMontos,
+  nombreMoneda,
   nombreMonedaCorto,
   pesosPrimero,
   simboloMoneda,
@@ -17,6 +18,13 @@ describe("monedas en la interfaz: $ y US$", () => {
     expect(simboloMoneda("060")).toBe("€");
     expect(simboloMoneda("XYZ")).toBe("XYZ");
     expect(simboloMoneda("")).toBe("");
+  });
+
+  it("un código que no es de ARCA no se muestra: ni símbolo, ni nombre, ni «<SC» delante del importe (QA M1)", () => {
+    expect(simboloMoneda("<SC")).toBe("");
+    expect(formatearMonto("<SC", 10)).toBe("10,00");
+    expect(nombreMonedaCorto("<SC")).toBe("Sin moneda");
+    expect(nombreMoneda("=CM")).toBe("Sin moneda");
   });
 
   it("monto con símbolo y formato argentino", () => {

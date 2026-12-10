@@ -93,6 +93,22 @@ export function esTipoConocido(tipo: number | null): boolean {
   return tipo !== null && Object.hasOwn(NOMBRES_TIPO, tipo);
 }
 
+/**
+ * Tipos de comprobante de la tabla de ARCA (los que la demo nombra más los que no: recibos, tiques, facturas FCE...). Un tipo fuera de esta lista
+ * no es de ARCA: el QR se lee, pero queda para revisar.
+ */
+const TIPOS_DE_ARCA: ReadonlySet<number> = new Set([
+  ...Object.keys(NOMBRES_TIPO).map(Number),
+  4, 5, 9, 10, 15, 16, 34, 35, 39, 40, 41, 49, 54, 59, 60, 61, 63, 64, 66, 68, 70, 80, 81, 82, 83, 88, 89, 90, 91, 99, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120,
+  201, 206, 211,
+  // Factura E de exportación y comprobantes T (turismo).
+  19, 195, 196, 197,
+]);
+
+export function esTipoDeArca(tipo: number): boolean {
+  return TIPOS_DE_ARCA.has(tipo);
+}
+
 export function esNotaDeCredito(tipo: number | null): boolean {
   return tipo !== null && NOTAS_DE_CREDITO.has(tipo);
 }
@@ -105,8 +121,18 @@ const NOMBRES_MONEDA: Readonly<Record<string, string>> = {
   "060": "Euros (060)",
 };
 
+/** Un código de moneda de ARCA: 3 letras mayúsculas o dígitos (`PES`, `DOL`, `060`). Vacío no lo es: la moneda es un campo opcional del QR. */
+export function esCodigoMonedaValido(moneda: string): boolean {
+  return /^[A-Z0-9]{3}$/.test(moneda);
+}
+
+/** La moneda con la que se agrupa en los totales: un código inválido (texto basura de un QR) no abre un renglón propio y cae en «sin moneda». */
+export function monedaParaTotales(moneda: string): string {
+  return esCodigoMonedaValido(moneda) ? moneda : "";
+}
+
 export function nombreMoneda(moneda: string): string {
-  if (moneda === "") return "Sin moneda";
+  if (!esCodigoMonedaValido(moneda)) return "Sin moneda";
   return NOMBRES_MONEDA[moneda] ?? moneda;
 }
 
@@ -115,13 +141,13 @@ export function nombreMoneda(moneda: string): string {
 const SIMBOLOS_MONEDA: Readonly<Record<string, string>> = { PES: "$", DOL: "US$", "060": "€" };
 const NOMBRES_MONEDA_CORTOS: Readonly<Record<string, string>> = { PES: "Pesos", DOL: "Dólares", "060": "Euros" };
 
-/** `PES` → `$`, `DOL` → `US$`. Un código desconocido se muestra tal cual. Los códigos de ARCA quedan para el CSV. */
+/** `PES` → `$`, `DOL` → `US$`. Un código de ARCA desconocido se muestra tal cual; un texto que no es un código, no se muestra. Los códigos de ARCA quedan para el CSV. */
 export function simboloMoneda(moneda: string): string {
-  return SIMBOLOS_MONEDA[moneda] ?? moneda;
+  return esCodigoMonedaValido(moneda) ? (SIMBOLOS_MONEDA[moneda] ?? moneda) : "";
 }
 
 export function nombreMonedaCorto(moneda: string): string {
-  if (moneda === "") return "Sin moneda";
+  if (!esCodigoMonedaValido(moneda)) return "Sin moneda";
   return NOMBRES_MONEDA_CORTOS[moneda] ?? moneda;
 }
 
@@ -324,7 +350,7 @@ export function fechaArgentinaIso(d: Date): string {
 }
 
 /** Qué dato dudoso es. Los tres primeros los comparte con el control del comprobante (`control.ts`), que los dice con su gravedad. */
-export type CodigoMotivo = "cuit-emisor" | "fecha" | "fecha-futura" | "total" | "datos-faltantes" | "version-qr";
+export type CodigoMotivo = "cuit-emisor" | "fecha" | "fecha-futura" | "total" | "datos-faltantes" | "version-qr" | "tipo-desconocido" | "numeracion" | "moneda";
 
 export interface MotivoLectura<C extends CodigoMotivo = CodigoMotivo> {
   codigo: C;
@@ -349,6 +375,10 @@ export function motivoFecha(c: Pick<Comprobante, "fecha">, hoy: Date): MotivoLec
   return null;
 }
 
+/** Lo más que cabe en el punto de venta (5 dígitos) y en el número (8): los mismos topes de la edición a mano. */
+const MAXIMO_PTO_VTA = 99_999;
+const MAXIMO_NRO_CMP = 99_999_999;
+
 /** Datos dudosos del comprobante, cada uno con su código. Vacío si no hay nada que revisar. */
 export function motivosDeLectura(c: Comprobante, hoy: Date = new Date()): MotivoLectura[] {
   const motivos: MotivoLectura[] = [];
@@ -367,6 +397,15 @@ export function motivosDeLectura(c: Comprobante, hoy: Date = new Date()): Motivo
   if (c.ptoVta === null) faltan.push("punto de venta");
   if (c.nroCmp === null) faltan.push("número");
   if (faltan.length > 0) motivos.push({ codigo: "datos-faltantes", mensaje: `Falta o no es válido: ${faltan.join(", ")}.` });
+
+  if (c.tipoCmp !== null && !esTipoDeArca(c.tipoCmp)) {
+    motivos.push({ codigo: "tipo-desconocido", mensaje: `El tipo de comprobante (${c.tipoCmp}) no es uno de los que usa ARCA.` });
+  }
+  if (c.ptoVta !== null && c.ptoVta > MAXIMO_PTO_VTA) motivos.push({ codigo: "numeracion", mensaje: "El punto de venta tiene más de 5 dígitos." });
+  if (c.nroCmp !== null && c.nroCmp > MAXIMO_NRO_CMP) motivos.push({ codigo: "numeracion", mensaje: "El número de comprobante tiene más de 8 dígitos." });
+  if (c.moneda !== "" && !esCodigoMonedaValido(c.moneda)) {
+    motivos.push({ codigo: "moneda", mensaje: "La moneda no es un código de ARCA: debe tener 3 letras o números (por ejemplo, PES)." });
+  }
 
   if (c.ver !== null && c.ver !== 1) motivos.push({ codigo: "version-qr", mensaje: `Versión de QR desconocida (${c.ver}).` });
 

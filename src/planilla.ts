@@ -9,6 +9,7 @@ import {
   esNotaDeCredito,
   estadoDe,
   mensajeProblemaImporte,
+  monedaParaTotales,
   nombreMoneda,
   normalizarFecha,
   parsearImporteTexto,
@@ -192,8 +193,9 @@ export function totalesPorMoneda(filas: readonly Fila[]): TotalMoneda[] {
     if (repetidas.has(fila.id) || fila.datos.importe === null) continue;
     const signo = esNotaDeCredito(fila.datos.tipoCmp) ? -1 : 1;
     const centavos = signo * Math.round(fila.datos.importe * 100);
-    const previo = acumulado.get(fila.datos.moneda) ?? { centavos: 0, cantidad: 0 };
-    acumulado.set(fila.datos.moneda, { centavos: previo.centavos + centavos, cantidad: previo.cantidad + 1 });
+    const moneda = monedaParaTotales(fila.datos.moneda);
+    const previo = acumulado.get(moneda) ?? { centavos: 0, cantidad: 0 };
+    acumulado.set(moneda, { centavos: previo.centavos + centavos, cantidad: previo.cantidad + 1 });
   }
   return [...acumulado.entries()]
     .sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)))

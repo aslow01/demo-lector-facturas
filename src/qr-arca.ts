@@ -77,7 +77,8 @@ export function normalizarJson(datos: Record<string, unknown>): Comprobante | Er
   if (problemaImporte !== null) return new ErrorQr("importe", `El importe del QR no es válido. ${mensajeProblemaImporte(problemaImporte)}`);
 
   const fechaCruda = typeof datos.fecha === "string" ? datos.fecha.trim() : String(datos.fecha);
-  const moneda = typeof datos.moneda === "string" ? datos.moneda.trim().toUpperCase().slice(0, 3) : "";
+  // Se guarda un carácter de más (no 3): una moneda de largo raro no se recorta hasta parecer un código válido y queda para revisar.
+  const moneda = typeof datos.moneda === "string" ? datos.moneda.trim().toUpperCase().slice(0, 4) : "";
   const tipoCodAut = typeof datos.tipoCodAut === "string" ? datos.tipoCodAut.trim().toUpperCase() : "";
   const nroDoc = aDigitos(datos.nroDocRec);
 

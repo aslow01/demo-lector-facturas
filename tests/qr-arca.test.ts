@@ -205,6 +205,11 @@ describe("leerUrlQr: números como texto y valores inválidos", () => {
     expect(c.cuit).toBe("");
   });
 
+  it("una moneda de más de 3 caracteres no se recorta a un código válido: queda con el largo de más para que se note (QA M1)", () => {
+    expect(ok(armarUrlQr({ ...BASE, moneda: "<script>alert(1)</script>" })).moneda).toHaveLength(4);
+    expect(ok(armarUrlQr({ ...BASE, moneda: "ABCDEFG" })).moneda).toBe("ABCD");
+  });
+
   it("normaliza la moneda y descarta un tipo de código de autorización desconocido", () => {
     const c = ok(armarUrlQr({ ...BASE, moneda: " dol ", tipoCodAut: "X" }));
     expect(c.moneda).toBe("DOL");

@@ -2,14 +2,19 @@
 
 import type { Pixeles } from "./buscar-qr.ts";
 import { BYTES_DE_ENCABEZADO, LADO_MAXIMO_PX, evaluarImagen, motivoDeRechazoPorTamano } from "./imagen.ts";
+import { PAGINAS_MAXIMAS, buscarEnPaginas, escalaEfectiva } from "./paginas-pdf.ts";
 import type { PedidoQr, RespuestaQr } from "./qr-worker.ts";
 
 export const TAMANO_MAXIMO_BYTES = 15 * 1024 * 1024;
-export const PAGINAS_MAXIMAS = 3;
 /** Si la búsqueda del QR tarda más que esto, se corta el trabajador y el archivo queda como "no se pudo leer". */
 const TIEMPO_MAXIMO_QR_MS = 30_000;
-const ESCALA_PDF = 2;
 const PIXELES_MAXIMOS_IMAGEN_PDF = 50_000_000;
+
+/** Lo que se leyó de un archivo: los textos de QR distintos y cuántas páginas tiene (1 si es una imagen). */
+export interface LecturaArchivo {
+  textos: string[];
+  paginas: number;
+}
 
 export class ErrorLectura extends Error {
   constructor(mensaje: string) {
@@ -115,7 +120,7 @@ async function buscarQr(lienzo: HTMLCanvasElement): Promise<string | null> {
 
 // ---------------------------------------------------------------- Imagen
 
-async function textosDeImagen(archivo: File): Promise<string[]> {
+async function textosDeImagen(archivo: File): Promise<LecturaArchivo> {
   // Se miden las dimensiones del encabezado ANTES de decodificar: una imagen chica en bytes puede ser enorme en píxeles.
   const inicio = new Uint8Array(await archivo.slice(0, BYTES_DE_ENCABEZADO).arrayBuffer());
   const evaluada = evaluarImagen(inicio);
@@ -143,7 +148,7 @@ async function textosDeImagen(archivo: File): Promise<string[]> {
     ctx.fillRect(0, 0, lienzo.width, lienzo.height);
     ctx.drawImage(mapa, 0, 0, lienzo.width, lienzo.height);
     const texto = await buscarQr(lienzo);
-    return texto === null ? [] : [texto];
+    return { textos: texto === null ? [] : [texto], paginas: 1 };
   } finally {
     mapa.close();
   }
@@ -151,7 +156,7 @@ async function textosDeImagen(archivo: File): Promise<string[]> {
 
 // ---------------------------------------------------------------- PDF
 
-async function textosDePdf(archivo: File): Promise<string[]> {
+async function textosDePdf(archivo: File): Promise<LecturaArchivo> {
   const [pdfjs, trabajador] = await Promise.all([
     import("pdfjs-dist"),
     // El trabajador se sirve desde el propio sitio (Vite lo copia a /assets); no hay CDN.
@@ -186,36 +191,36 @@ async function textosDePdf(archivo: File): Promise<string[]> {
     throw new ErrorLectura("No se pudo abrir el PDF.");
   }
 
-  const textos: string[] = [];
   try {
     const paginas = Math.min(documento.numPages, PAGINAS_MAXIMAS);
-    for (let n = 1; n <= paginas; n++) {
+    const textos = await buscarEnPaginas(paginas, async (n, escalaPedida) => {
       const pagina = await documento.getPage(n);
-      const base = pagina.getViewport({ scale: 1 });
-      const escala = Math.min(ESCALA_PDF, LADO_MAXIMO_PX / Math.max(base.width, base.height));
-      const vista = pagina.getViewport({ scale: escala });
-      const lienzo = document.createElement("canvas");
-      lienzo.width = Math.max(1, Math.floor(vista.width));
-      lienzo.height = Math.max(1, Math.floor(vista.height));
-      await pagina.render({ canvas: lienzo, viewport: vista, background: "#ffffff" }).promise;
-      const texto = await buscarQr(lienzo);
-      if (texto !== null && !textos.includes(texto)) textos.push(texto);
-      pagina.cleanup();
-    }
+      try {
+        const base = pagina.getViewport({ scale: 1 });
+        const vista = pagina.getViewport({ scale: escalaEfectiva(base.width, base.height, escalaPedida, LADO_MAXIMO_PX) });
+        const lienzo = document.createElement("canvas");
+        lienzo.width = Math.max(1, Math.floor(vista.width));
+        lienzo.height = Math.max(1, Math.floor(vista.height));
+        await pagina.render({ canvas: lienzo, viewport: vista, background: "#ffffff" }).promise;
+        return await buscarQr(lienzo);
+      } finally {
+        pagina.cleanup();
+      }
+    });
+    return { textos, paginas: documento.numPages };
   } catch (e) {
     if (e instanceof ErrorLectura) throw e;
     throw new ErrorLectura("No se pudo leer el contenido del PDF.");
   } finally {
     await tarea.destroy();
   }
-  return textos;
 }
 
 /**
- * Devuelve los textos de QR distintos que se encuentran en el archivo (hasta 3 páginas si es PDF).
+ * Devuelve los textos de QR distintos que se encuentran en el archivo (hasta 3 páginas si es PDF) y cuántas páginas tiene.
  * Lanza `ErrorLectura` con un mensaje para el usuario si el archivo no se puede leer.
  */
-export async function textosQrDeArchivo(archivo: File): Promise<string[]> {
+export async function textosQrDeArchivo(archivo: File): Promise<LecturaArchivo> {
   const rechazo = motivoDeRechazoPorTamano(archivo.size, TAMANO_MAXIMO_BYTES);
   if (rechazo !== null) throw new ErrorLectura(rechazo);
   const tipo = await tipoDeArchivo(archivo);

@@ -205,6 +205,13 @@ describe("totales por moneda", () => {
     );
     expect(totalesPorMoneda(filas)[0]?.total).toBe(695);
   });
+  it("una moneda con texto raro no crea un renglón propio: se suma como «sin moneda» (QA M1)", () => {
+    const filas = planilla({ importe: 10 }, { nroCmp: 2, moneda: "<SC", importe: 5 }, { nroCmp: 3, moneda: "<script>", importe: 1 });
+    const t = totalesPorMoneda(filas);
+    expect(t.map((x) => x.moneda)).toEqual(["PES", ""]);
+    expect(t[1]).toEqual({ moneda: "", nombre: "Sin moneda", total: 6, cantidad: 2 });
+  });
+
   it("ignora las filas sin importe y agrupa la moneda vacía al final", () => {
     const filas = planilla(null, { nroCmp: 1, importe: null }, { nroCmp: 2, moneda: "", importe: 7 }, { nroCmp: 3, importe: 1 });
     const t = totalesPorMoneda(filas);
