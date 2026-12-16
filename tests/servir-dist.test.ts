@@ -1,6 +1,6 @@
 // Servidor de `dist/` para las pruebas de punta a punta (`scripts/servir-dist.mjs`): la lógica pura (cabeceras de `_headers`, rutas seguras y tipos de archivo).
 import { describe, expect, it } from "vitest";
-import { cabecerasDe, leerCabeceras, rutaEnDist, tipoDe } from "../scripts/servir-dist.mjs";
+import { cabecerasDe, leerCabeceras, respuestaSinArchivo, rutaEnDist, tipoDe } from "../scripts/servir-dist.mjs";
 
 // Es el formato real de `public/_headers`, con valores inventados.
 const HEADERS = `# Comentario
@@ -64,5 +64,18 @@ describe("tipoDe", () => {
     expect(tipoDe("a/b.pdf")).toBe("application/pdf");
     expect(tipoDe("a/b.csv")).toBe("text/csv; charset=utf-8");
     expect(tipoDe("a/b.desconocido")).toBe("application/octet-stream");
+  });
+});
+
+// Lo que se contesta cuando la ruta no es un archivo de dist/: como Cloudflare Pages con un `public/404.html`, 404 con esa página (nada de «soft 404»: el index con 200).
+describe("respuestaSinArchivo", () => {
+  it("con 404.html: 404 con esa página, tenga o no extensión la ruta", () => {
+    expect(respuestaSinArchivo("/alguna/ruta", true)).toBe("pagina-404");
+    expect(respuestaSinArchivo("/no-existe.png", true)).toBe("pagina-404");
+    expect(respuestaSinArchivo("/assets/viejo-AbC123.js", true)).toBe("pagina-404");
+  });
+  it("sin 404.html: el archivo con extensión que falta da 404 de texto y la ruta sin extensión recibe el index", () => {
+    expect(respuestaSinArchivo("/assets/viejo-AbC123.js", false)).toBe("texto-404");
+    expect(respuestaSinArchivo("/algo", false)).toBe("index");
   });
 });

@@ -1,0 +1,105 @@
+/* Página «No se encontró» (public/404.html). Mismos colores de papel y tinta que la aplicación (src/estilos/sistema/tokens.css), con fuentes del sistema. */
+:root {
+  color-scheme: light dark;
+  --papel: light-dark(#f1ece1, #0a2550);
+  --tinta: light-dark(#17140f, #edf3fa);
+  --tinta-2: light-dark(#4b4539, #bfd1e6);
+  --filete: light-dark(#17140f, #6f8fb8);
+  --cobalto: light-dark(#1f3fd1, #f1ece1);
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  width: min(100%, 32rem);
+}
+.marca {
+  width: 3rem;
+  height: 3rem;
+  fill: var(--cobalto);
+}
+.codigo {
+  margin: 0;
+  font-family: ui-monospace, "Cascadia Mono", "Red Hat Mono", Consolas, monospace;
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tinta-2);
+}
+h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  line-height: 1.15;
+  font-weight: 700;
+}
+/* La regla del calibre: un filete con marcas cada 10 px y una más larga cada 50 px. */
+.regla {
+  align-self: stretch;
+  height: 1.25rem;
+  border-top: 2px solid var(--tinta);
+  background:
+    repeating-linear-gradient(90deg, var(--tinta) 0 1px, transparent 1px 50px) top / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--tinta) 0 1px, transparent 1px 10px) top / 100% 0.5rem no-repeat;
+}
+.texto {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 1.0625rem;
+}
+.boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  background: var(--tinta);
+  color: var(--papel);
+  border: 1px solid var(--filete);
+  box-shadow: 3px 3px 0 var(--filete);
+  font-weight: 650;
+  text-decoration: none;
+}
+.boton:hover {
+  background: var(--tinta-2);
+}
+.boton:focus-visible {
+  outline: 3px solid var(--cobalto);
+  outline-offset: 3px;
+}
+.pie {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  color: var(--tinta-2);
+}
+@media (forced-colors: active) {
+  .boton {
+    border-color: ButtonText;
+  }
+}
+.marco {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 1.75;
+}
+.campo {
+  fill: var(--cobalto);
+  stroke: none;
+}

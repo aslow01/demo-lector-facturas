@@ -69,6 +69,15 @@ export function rutaEnDist(dist, ruta) {
   return archivo;
 }
 
+/**
+ * Qué se contesta cuando la ruta no es un archivo de `dist/`. Con `404.html` (como Cloudflare Pages): 404 con esa página, tenga o no extensión la ruta.
+ * Sin ella: un archivo con extensión que falta (`/assets/viejo-AbC123.js`) da 404 de texto, así una prueba ve el trozo que falta, y lo demás (`/algo`) recibe el `index.html`.
+ */
+export function respuestaSinArchivo(ruta, hay404) {
+  if (hay404) return "pagina-404";
+  return extname(ruta) !== "" ? "texto-404" : "index";
+}
+
 /** Crea el servidor (sin escuchar todavía). */
 export function crearServidor(dist, bloques) {
   return createServer((req, res) => {
@@ -81,9 +90,15 @@ export function crearServidor(dist, bloques) {
       return;
     }
     if (!existsSync(archivo) || !statSync(archivo).isFile()) {
-      // Un archivo con extensión que no existe (`/assets/viejo-AbC123.js`) da 404: así una prueba ve el trozo que falta en lugar de recibir el `index.html` con 200.
-      // Lo demás (`/algo` sin extensión) es una ruta de la aplicación y recibe el `index.html`.
-      if (extname(archivo) !== "") {
+      // Como Cloudflare Pages con un `404.html` (public/404.html): 404 con esa página. La aplicación usa `#`, así que sus vistas viven siempre en `/`.
+      const hay404 = existsSync(join(dist, "404.html"));
+      const respuesta = respuestaSinArchivo(archivo, hay404);
+      if (respuesta === "pagina-404") {
+        res.writeHead(404, { ...cabeceras, "Content-Type": TIPOS[".html"] });
+        res.end(readFileSync(join(dist, "404.html")));
+        return;
+      }
+      if (respuesta === "texto-404") {
         res.writeHead(404, { ...cabeceras, "Content-Type": "text/plain; charset=utf-8" });
         res.end("No encontrado.");
         return;
