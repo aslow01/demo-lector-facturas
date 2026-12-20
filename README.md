@@ -1,5 +1,7 @@
 # Lector y conciliador de facturas
 
+[![CI](https://github.com/aslow01/demo-lector-facturas/actions/workflows/ci.yml/badge.svg)](https://github.com/aslow01/demo-lector-facturas/actions/workflows/ci.yml)
+
 ## In English
 
 An invoice reader and reconciler: it reads Argentine electronic invoices (PDF or image with the ARCA QR code) and matches them against a CSV exported from a management system, showing which invoices still need to be entered, which were entered wrongly and which were entered twice. It runs entirely in the browser and all data is fictional.

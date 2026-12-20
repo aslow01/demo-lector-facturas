@@ -1,6 +1,6 @@
 // La regla de conciliación de Cruce (la especificación de la interfaz, 14.6): sale de los datos (nada fijo), se lee igual por teclado y con lectores de pantalla, y su árbol de accesibilidad no cambia durante la
 // entrada. El «marcado accesible sin estilo» es de T9; lo que depende del acabado (medidas en pantalla, presupuesto vertical) se activa cuando T10 y T11 vistan las piezas (ver `test.fixme`).
-import { cargarElEjemploCompleto, cargarUnLote, expect, test, vigilar } from "./ayuda.ts";
+import { cargarElEjemploCompleto, cargarUnLote, esperarLasFuentes, expect, test, vigilar } from "./ayuda.ts";
 
 test.describe("la regla de conciliación", () => {
   test("con el ejemplo: la conclusión, la cota, los tramos y la leyenda cuadran entre sí y con la mesa", async ({ page }) => {
@@ -169,6 +169,7 @@ test.describe("la regla de conciliación", () => {
           });
           await expect(page.locator("#regla")).toHaveAttribute("data-estado", /medida|conciliado/);
         }
+        await esperarLasFuentes(page);
         await page.evaluate(() => window.scrollTo(0, 0));
         const medidas = await page.evaluate(() => ({
           llamada: document.querySelector("#llamada")?.getBoundingClientRect().bottom ?? Number.NaN,
@@ -195,6 +196,7 @@ test.describe("la regla de conciliación", () => {
           });
           await expect(page.locator("#regla")).toHaveAttribute("data-estado", /medida|conciliado/);
         }
+        await esperarLasFuentes(page);
         await page.evaluate(() => window.scrollTo(0, 0));
         const medidas = await page.evaluate(() => ({
           llamada: document.querySelector("#llamada")?.getBoundingClientRect().bottom ?? Number.NaN,
@@ -205,4 +207,21 @@ test.describe("la regla de conciliación", () => {
       });
     }
   }
+
+  // El presupuesto no puede depender de que la letra se dibuje con las medidas exactas de la tipografía de la casa: con las fuentes sin cargar (o con otro sistema que ensancha el texto), la descripción
+  // de la llamada pasa de dos a tres renglones. Es lo que falló en el CI de GitHub (Linux): la llamada terminaba 12 px por debajo del límite. Con las fuentes bloqueadas la prueba lo reproduce en cualquier sistema.
+  test("a 360 × 800 la llamada queda entera por encima de la barra inferior aunque la descripción ocupe un renglón más (fuentes de la casa bloqueadas)", async ({ browser }) => {
+    const contexto = await browser.newContext({ viewport: { width: 360, height: 800 }, locale: "es-AR", reducedMotion: "reduce" });
+    const page = await contexto.newPage();
+    await page.route("**/*.woff2", (ruta) => ruta.abort());
+    await page.goto("/");
+    await cargarElEjemploCompleto(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const medidas = await page.evaluate(() => ({
+      llamada: document.querySelector("#llamada")?.getBoundingClientRect().bottom ?? Number.NaN,
+      barra: document.querySelector(".barra-inferior")?.getBoundingClientRect().top ?? Number.NaN,
+    }));
+    expect(medidas.llamada, `la llamada termina en ${medidas.llamada} px y la barra inferior empieza en ${medidas.barra} px`).toBeLessThanOrEqual(medidas.barra - 8);
+    await contexto.close();
+  });
 });

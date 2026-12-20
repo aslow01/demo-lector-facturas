@@ -86,6 +86,20 @@ export async function violacionesDeAxe(page: Page): Promise<string[]> {
   return r.violations.map((v) => `${v.id} (${v.impact ?? "sin impacto"}): ${v.help}. Elementos: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
 }
 
+/**
+ * Espera a que las tres tipografías de la casa estén cargadas. Las medidas de la maqueta (presupuesto vertical del celular) valen con ellas: mientras llegan (`font-display: swap`) la página
+ * se dibuja con la de respaldo, más ancha, y un texto puede ganar un renglón. Medir antes de que carguen hace la prueba depender de la velocidad de la máquina (en el CI de GitHub fallaba a 360 × 800).
+ * Si alguna no carga, falla con el nombre de la tipografía en vez de medir un diseño que no es el de la entrega.
+ */
+export async function esperarLasFuentes(page: Page): Promise<void> {
+  const estado = await page.evaluate(async () => {
+    await Promise.all([document.fonts.load('400 14px "Schibsted Grotesk"'), document.fonts.load('700 14px "Bricolage Grotesque"'), document.fonts.load('600 12px "Red Hat Mono"')]);
+    await document.fonts.ready;
+    return [...document.fonts].filter((f) => !f.family.endsWith("Ajustada") && f.status === "error").map((f) => f.family);
+  });
+  expect(estado, "tipografías que no cargaron").toEqual([]);
+}
+
 /** Espera a que la pantalla esté dibujada: el `h1` visible (cada pestaña tiene el suyo: hay uno solo a la vista) y las fuentes (hoy las del sistema; con el rediseño, las tres de la casa). */
 export async function esperarPantalla(page: Page): Promise<void> {
   await expect(page.locator("h1:visible")).toHaveCount(1);

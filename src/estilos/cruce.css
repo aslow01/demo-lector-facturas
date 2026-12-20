@@ -24,6 +24,20 @@
     --sep-cruce: var(--e-5);
   }
 }
+/* Presupuesto vertical del celular (14.4.4): la llamada tiene que quedar entera por encima de la barra inferior a 360 × 800 aunque su texto gane un renglón (la tipografía de respaldo, o un
+   sistema que dibuja la letra algo más ancha, parten «Falta cargar 2 facturas (N.º 1251 y 77) por $ 6.120,00 y US$ 1.250,00» en tres renglones y no en dos). Se compensa con tres separaciones
+   de 4 px menos (entre las piezas de la lámina, antes de la leyenda y antes de la regla) y con el interlineado de la llamada; en escritorio nada cambia. */
+@media (max-width: 39.99rem) {
+  .cruce-con-datos {
+    --sep-cruce: var(--e-3);
+  }
+  .lamina[data-vista="cruce"] > .cruce-con-datos {
+    margin-top: var(--e-3);
+  }
+  .regla > .regla-leyenda {
+    margin-top: var(--e-2);
+  }
+}
 /* Los dos renglones plegados entre la llamada y la mesa («Ver los datos en una tabla» y la antigüedad) van juntos, como una lista de dos: sin el hueco de 40 a 60 px entre ellos (T16). */
 .cruce-con-datos > .ver-tabla + .antiguedad-plegada {
   margin-top: calc(-1 * var(--sep-cruce));
@@ -926,7 +940,7 @@
   }
   .llamada-paso {
     font-size: 0.875rem;
-    line-height: 1.35;
+    line-height: 1.3;
   }
   /* El globo ahora dice «1 de 4»: con la letra de 12 px se ajusta (relleno y separación) para que la llamada no gane un renglón y siga por encima de la barra inferior a 360 × 800. */
   .globo {
